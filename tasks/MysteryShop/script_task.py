@@ -3265,6 +3265,9 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
         `_scan_shop` 也从这时改成每屏调），所以几条早退日志要克制：
         「未勾选」「已达 5 级」整个任务只报一次，否则每屏都刷同一行。
 
+        **11-29 起满级后可继续买**：`buy_coin_item_at_max_level`（默认 False）勾上时，
+        Lv5 不再拦截、照常往下买，只在首次打一条 info；不勾则与改动前完全一致。
+
         **金币不足只跳过当前格**（11-18 用户要求）：同一家店每格价格不同，
         这格买不起不代表下一格买不起，继续往后试。
         """
@@ -3287,11 +3290,20 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
             logger.debug('MysteryShop: 没有可用的神秘商人等级，跳过金币道具')
             return 0
         if level >= max_level:
-            if not getattr(self, '_coin_full_logged', False):
-                self._coin_full_logged = True
-                logger.info(f'MysteryShop: 神秘商人 Lv{level} 已达目标 {max_level} 级，'
-                            f'本任务不买金币道具')
-            return 0
+            # 11-29 起：满级后买不买由 buy_coin_item_at_max_level 决定。
+            # 默认 False ⇒ 走原来那条「整趟不买」的分支，现有配置行为一字不变；
+            # 勾上 ⇒ 不 return，继续往下扫这一屏的金币道具。
+            if getattr(shop_config, 'buy_coin_item_at_max_level', False):
+                if not getattr(self, '_coin_max_continue_logged', False):
+                    self._coin_max_continue_logged = True
+                    logger.info(f'MysteryShop: 神秘商人 Lv{level} 已满 {max_level} 级，'
+                                f'但已勾选「满 5 级后仍然买金币道具」，继续购买')
+            else:
+                if not getattr(self, '_coin_full_logged', False):
+                    self._coin_full_logged = True
+                    logger.info(f'MysteryShop: 神秘商人 Lv{level} 已达目标 {max_level} 级，'
+                                f'本任务不买金币道具')
+                return 0
 
         # 只扫当前这一屏：多屏的遍历由调用方负责，这里不自己滑动
         coins = self._coin_slots()
