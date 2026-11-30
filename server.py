@@ -118,6 +118,24 @@ def fun(ev: threading.Event):
     except Exception:
         logger.exception("Failed to start git_viewer")
 
+    # ---- 本地自建：随 OAS 启动 agy-hurry2 标定工具（18999）----
+    try:
+        _cropper = r"E:\yyshurry2\agy-hurry2\tools\quick_cropper.py"
+        _pythonw = os.path.join(os.path.dirname(os.path.abspath(__file__)), "toolkit", "pythonw.exe")
+        _exe = _pythonw if os.path.isfile(_pythonw) else sys.executable
+        if os.path.isfile(_cropper):
+            subprocess.Popen(
+                [_exe, _cropper, "--no-browser", "--port", "18999"],
+                cwd=os.path.dirname(_cropper),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                close_fds=True,
+            )
+    except Exception:
+        logger.exception("Failed to start quick_cropper")
+
     try:
         ClickStatistics.cleanup_old_statistics()
     except Exception:
