@@ -395,6 +395,23 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
     FQ_REWARD_X_GAP = 6
     FQ_REWARD_X_MAX = 5
 
+    # 「干净面板」推送门槛（12-01 用户点名：邮箱图要整齐，只推稳定的 10 格结算面板）。
+    # 原来是「标题 0.6 一命中就推那一帧」，推出去可能是：金色云雾扫到一半（入屏动画）、
+    # 「风姿度提升」介绍页盖在面板上（十连抽出重复风姿度物品时游戏叠的全屏页，
+    # 凌晨 670 张抓帧扫出 10 个号中过）、展示页刚点掉面板还没露全。
+    # 现在三条件同时满足才推（见 _fq_push_reward_when_clean）：
+    #   标题亮档 0.9 —— roi 口径实测：干净面板 0.976（含云雾帧），被介绍页压着
+    #     0.697~0.854；≥0.9 等价于「面板真正露脸」。
+    #   等干净预算 15s —— 介绍页抓帧实测最长 ~9s 自己消失（11 帧 / 10 个号），
+    #     留 6s 余量；超时按现状推 + warning，宁可图不完美也绝不漏推。
+    #   稳定次数 2 —— 帧指纹连续 2 次不变（间隔 ~1.3s）才算动画播完。
+    #   催介绍页上限 3 次 —— 赖着不走时点一下面板旁空白（C_UI_REWARD），
+    #     介绍页盖着时这一下被介绍页吃掉、不会误关面板。
+    FQ_REWARD_CLEAN_TITLE = 0.9
+    FQ_REWARD_CLEAN_WAIT = 15
+    FQ_REWARD_STABLE_N = 2
+    FQ_INTRO_CLICK_MAX = 3
+
     # 商店街「福」字红达摩入口的识别预算（秒）。
     # 这只达摩在街景上是**浮动**的（上下摆 + 光晕呼吸），模板分数会一阵高一阵低：
     # 12-01 02:50 那轮第 1 轮就没认出来、第 2 轮才点到；03:16 那轮 0.15s 一击命中。
@@ -574,8 +591,9 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
                 logger.info('福气赏：已执行滑动开启')
                 sleep(2)
                 self.screenshot()
-                # 推的是「点掉之前」这一帧，正好是结算面板；推送失败不影响后续点击。
-                # 这 4s 内没等到面板也不打紧，结算循环第一次识别到「获得奖励」时会补推。
+                # 命中面板后由 _fq_push_reward_when_clean 接手：等「标题高亮 + 介绍页
+                # 消失 + 帧指纹稳定」再推，保证推出去的是干净的 10 格结算面板；
+                # 推送失败不影响后续点击，结算循环兜底还会再认一次。
                 pushed = self._fq_push_summon_reward()
                 sleep(1)
                 # N36 + N39：开盒结算会连着弹好几层，层数和顺序都不固定：
@@ -606,11 +624,11 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
                         for k in range(5):
                             t = (order + k) % 5
                             if t == 0:
-                                # 面板在结算循环里才冒出来：**先存档推送、再点掉**。
-                                # 循环开头已经 screenshot()，这一帧就是面板本身，
-                                # 所以 push 时用 screenshot=False 复用同一帧，不重新截。
+                                # 面板在结算循环里才冒出来：**先等干净稳定再推送、再点掉**。
+                                # 循环开头已经 screenshot()，_fq_push_reward_when_clean
+                                # 会自己接着截帧等稳定，不需要这里复用同一帧。
                                 if not pushed and self.appear(self.I_UI_REWARD, threshold=0.6):
-                                    pushed = self._fq_push_frame()
+                                    pushed = self._fq_push_reward_when_clean()
                                     ok, name = self.ui_reward_appear_click(screenshot=False), \
                                         '获得奖励'
                                 else:
@@ -821,6 +839,58 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
         self._fq_clear_pending()
         return True
 
+    def _fq_push_reward_when_clean(self) -> bool:
+        """等「获得奖励」面板干净、动画稳定后再推邮箱（12-01 用户点名要求）。
+
+        原来是「标题 0.6 一命中就推当前帧」，推出去的图可能是：
+          a. 金色云雾还在扫（入屏动画没播完）；
+          b. 「风姿度提升」介绍页盖在面板上 —— 十连抽出重复风姿度物品时游戏
+             叠的全屏页，标题被压暗（roi 口径 0.697~0.854），扇子横幅 0.995~1.000；
+          c. 全屏展示页刚被红叉点掉、面板还没露全。
+        三条件**同时满足**才推：
+          ① 标题高亮：I_UI_REWARD 按 FQ_REWARD_CLEAN_TITLE(0.9) 命中（干净帧 0.976）；
+          ② 无介绍页：I_FQ_INTRO 不命中（干净帧 0.310~0.435，命中帧 0.856+，灰区 0 帧）；
+          ③ 帧指纹连续 FQ_REWARD_STABLE_N 次不变（复用 _fq_frame_sig，排除云雾扫过）。
+        介绍页连续 3 帧不走时点一下面板旁空白（C_UI_REWARD）催它：介绍页盖着时
+        这一下被介绍页吃掉、不会误关面板；抓帧实测介绍页 ~9s 内会自己消失。
+        预算 FQ_REWARD_CLEAN_WAIT 秒，超时按现状推 + warning —— 宁可图不完美，
+        不能漏推。返回值语义同 _fq_push_frame：是否已捕获，不是推送是否成功。
+        """
+        timer = Timer(self.FQ_REWARD_CLEAN_WAIT).start()
+        stable = 0
+        prev_sig = None
+        rounds = 0
+        intro_rounds = 0
+        intro_clicks = 0
+        while 1:
+            rounds += 1
+            self.screenshot()
+            bright = self.appear(self.I_UI_REWARD, threshold=self.FQ_REWARD_CLEAN_TITLE)
+            intro = self.appear(self.I_FQ_INTRO, threshold=0.8)
+            sig = self._fq_frame_sig(self.device.image)
+            stable = stable + 1 if sig == prev_sig else 0
+            prev_sig = sig
+            if bright and not intro and stable >= self.FQ_REWARD_STABLE_N:
+                logger.info(f'福气赏：【召唤十次奖励】面板干净且稳定（判帧 {rounds} 次、'
+                            f'等 {timer.current():.1f}s、稳定 {stable} 次），执行推送')
+                return self._fq_push_frame()
+            if intro:
+                intro_rounds += 1
+                if intro_rounds >= 3 and intro_rounds % 2 == 1 \
+                        and intro_clicks < self.FQ_INTRO_CLICK_MAX:
+                    intro_clicks += 1
+                    self.click(self.C_UI_REWARD)
+                    logger.info(f'福气赏：【召唤十次奖励】「风姿度提升」介绍页还盖着，'
+                                f'点空白催它走（第 {intro_clicks} 次，{timer.current():.1f}s）')
+            else:
+                intro_rounds = 0
+            if timer.reached():
+                logger.warning(f'福气赏：【召唤十次奖励】等 {self.FQ_REWARD_CLEAN_WAIT}s '
+                               f'面板仍未干净稳定（标题亮={bright}、介绍页在={intro}、'
+                               f'连续不变 {stable} 次），按现状推送')
+                return self._fq_push_frame()
+            sleep(0.8)
+
     def _fq_push_summon_reward(self, timeout: int = 0) -> bool:
         """滑动开盒后出现的第一张「获得奖励」就推邮箱。默认执行，没有开关。
 
@@ -840,6 +910,10 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
         展示页动画自己播完才露出面板，不点就只能干等，12-01 04:xx 那轮 15 次开盒里
         有 7 次就是这么白等满 32s、靠结算循环多点一下才救回来的。
 
+        命中后**不再立刻推那一帧**（推出去可能是云雾扫一半 / 「风姿度提升」介绍页
+        盖着的暗图，12-01 用户收到过），改走 `_fq_push_reward_when_clean`：
+        等标题高亮 + 介绍页消失 + 帧指纹稳定三条件齐了才推，15s 超时按现状推保底。
+
         计时口径：**从本函数第一帧判定开始算，到命中那一帧为止**，用 timer.current()
         取真实秒数（含 screenshot 的 0.3~2s）。原来那个 `waited += 0.5` 只累加 sleep，
         不含截图耗时，真实等了 2.3s 却打「0.0s」——排查时会骗人。
@@ -854,7 +928,8 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
             self.screenshot()
             if self.appear(self.I_UI_REWARD, threshold=0.6):
                 logger.info(f'福气赏：【召唤十次奖励】滑动后 {timer.current():.1f}s 出现奖励面板'
-                            f'（判帧 {rounds} 次，点掉展示页 {x_clicks} 次，预算 {timeout}s）')
+                            f'（判帧 {rounds} 次，点掉展示页 {x_clicks} 次，预算 {timeout}s）；'
+                            f'先等它干净稳定再推，见 _fq_push_reward_when_clean')
                 break
             # 抽到点触效果 / 皮肤 / 染色时，结算面板被全屏展示页压着，先点掉再看。
             # 不点就只能干等它自己播完 —— 12-01 04:xx 那轮 7/15 次都是这么白等满 32s 的。
@@ -874,7 +949,7 @@ class ScriptTask(GameUi, WeeklyTriflesAssets):
                             f'交给结算循环继续等（预算 {self.FQ_SETTLE_TIMEOUT}s）')
                 return False
             sleep(0.5)
-        return self._fq_push_frame()
+        return self._fq_push_reward_when_clean()
 
     @staticmethod
     def _fq_frame_sig(image) -> int:

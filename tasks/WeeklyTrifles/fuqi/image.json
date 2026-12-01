@@ -25,5 +25,14 @@
     "method": "Template matching",
     "threshold": 0.85,
     "description": "「您已拥有…物品将转换为N个勾玉」对话框的确定按钮。位置比通用 I_UI_CONFIRM 低（y443-509），通用素材的 roi_back 只到 490 且分数只有 0.756，两个都够不着。137 张历史帧标定：卡住帧 1.000，其余最高 0.396"
+  },
+  {
+    "itemName": "fq_intro",
+    "imageName": "fuqi_fq_intro.png",
+    "roiFront": "480,530,330,120",
+    "roiBack": "405,480,480,260",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "「风姿度提升」全屏介绍页的扇子横幅：十连抽出重复风姿度物品时盖在获得奖励面板上，推送前要先等它消失"
   }
 ]

@@ -183,5 +183,8 @@ class WeeklyTriflesAssets:
 	# 「您已拥有…物品将转换为N个勾玉」对话框的确定按钮（卡住帧 1.000 / 其余 126 帧最高 0.396）
 	# 位置比通用 I_UI_CONFIRM 低（y443-509），通用素材 roi_back 只到 490、分数 0.756，两个都够不着
 	I_FQ_OWNED_OK = RuleImage(roi_front=(573,443,134,66), roi_back=(480,410,340,200), threshold=0.85, method="Template matching", file="./tasks/WeeklyTrifles/fuqi/fuqi_fq_owned_ok.png")
+	# 「风姿度提升」全屏介绍页的扇子横幅（命中帧 0.856~1.000 / 干净面板帧最高 0.435，灰区 0 帧）
+	# 十连抽出重复风姿度物品时盖在获得奖励面板上；推送前必须等它消失，否则推出去的是暗图
+	I_FQ_INTRO = RuleImage(roi_front=(480,530,330,120), roi_back=(405,480,480,260), threshold=0.8, method="Template matching", file="./tasks/WeeklyTrifles/fuqi/fuqi_fq_intro.png")
 
 
