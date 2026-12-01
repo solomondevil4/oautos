@@ -1,0 +1,29 @@
+[
+  {
+    "itemName": "fq_coin",
+    "imageName": "fuqi_fq_coin.png",
+    "roiFront": "1025,352,30,32",
+    "roiBack": "919,160,208,368",
+    "method": "Template matching",
+    "threshold": 0.73,
+    "description": "金币标志，福气赏商店页判据"
+  },
+  {
+    "itemName": "fq_tier_claimed",
+    "imageName": "fuqi_fq_tier_claimed.png",
+    "roiFront": "483,630,64,67",
+    "roiBack": "477,624,76,79",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "底部第1档的「已领取」印章"
+  },
+  {
+    "itemName": "fq_owned_ok",
+    "imageName": "fuqi_fq_owned_ok.png",
+    "roiFront": "573,443,134,66",
+    "roiBack": "480,410,340,200",
+    "method": "Template matching",
+    "threshold": 0.85,
+    "description": "「您已拥有…物品将转换为N个勾玉」对话框的确定按钮。位置比通用 I_UI_CONFIRM 低（y443-509），通用素材的 roi_back 只到 490 且分数只有 0.756，两个都够不着。137 张历史帧标定：卡住帧 1.000，其余最高 0.396"
+  }
+]

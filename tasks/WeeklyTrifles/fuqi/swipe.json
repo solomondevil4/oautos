@@ -1,0 +1,9 @@
+[
+  {
+    "itemName": "fq_slide_open",
+    "roiFront": "656,317,46,55",
+    "roiBack": "901,211,54,48",
+    "mode": "default",
+    "description": "召唤十次后礼盒的开启动画：从礼盒上沿往右上划一下才出奖励"
+  }
+]

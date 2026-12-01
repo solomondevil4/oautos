@@ -1,0 +1,74 @@
+[
+  {
+    "itemName": "fq_title",
+    "roiFront": "595,58,225,68",
+    "roiBack": "595,58,225,68",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "福气赏",
+    "description": "福气赏横幅标题，判断是否已在福气赏页面（roi 只框横幅，左边菜单也有「福气赏」三个字，框大了会误命中）"
+  },
+  {
+    "itemName": "fq_money",
+    "roiFront": "900,8,190,50",
+    "roiBack": "900,8,190,50",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": "顶栏金币余额。余额过万会显示成「1792万」，必须用 Full 模式自己解析单位，Digit 模式会把「1万」读成 1"
+  },
+  {
+    "itemName": "fq_ticket",
+    "roiFront": "1120,15,110,50",
+    "roiBack": "1120,15,110,50",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": "顶栏福气赏礼券数量（红包图标右侧的数字）"
+  },
+  {
+    "itemName": "fq_summon_count",
+    "roiFront": "620,590,200,36",
+    "roiBack": "620,590,200,36",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": "「本期召唤次数：N」，决定底部 10/20/30/40/50/60 哪些档位已经达标可领"
+  },
+  {
+    "itemName": "fq_goods_title",
+    "roiFront": "258,150,900,300",
+    "roiBack": "258,150,900,300",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": "福气赏商店商品标题扫描区。商品位置每次刷新都会换列，必须按名字定位，不能写死格子坐标"
+  },
+  {
+    "itemName": "fq_ticket_panel",
+    "roiFront": "760,125,220,60",
+    "roiBack": "760,125,220,60",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "福气赏礼券",
+    "description": "购买窗右面板标题「福气赏礼券」，= 券不够十连的信号。只框右半边，左面板是「福气赏礼盒」，框宽了会两者都命中。实测 12-01 分数 0.948"
+  },
+  {
+    "itemName": "fq_detail_title",
+    "roiFront": "470,102,360,62",
+    "roiBack": "470,102,360,62",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "契约书",
+    "description": "商品详情窗的标题行「契约书·御行达摩」。点价格条后用它确认弹出来的确实是黑蛋详情窗，再点金币购买；读不到就不买（防止价格条没点开、或点到别的商品详情）。实测标题中心 (640,138)、文字 x[538,742] y[124,152]，正例命中、商店页/召唤页/购买窗/庭院全不命中"
+  },
+  {
+    "itemName": "fq_no_jade",
+    "roiFront": "440,290,410,52",
+    "roiBack": "440,290,410,52",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "勾玉不足",
+    "description": "买券失败后弹出的模态提示「勾玉不足，是否前往购买勾玉？」。它挡住返回箭头，导航会连点 4 次都退不出去。实测文字 box x[460,823] y[301,331]，score 0.994"
+  }
+]

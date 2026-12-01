@@ -1,0 +1,80 @@
+[
+  {
+    "itemName": "fq_summon_tab",
+    "roiFront": "1205,158,40,68",
+    "roiBack": "1205,158,40,68",
+    "description": "右侧竖排「召唤」页签"
+  },
+  {
+    "itemName": "fq_store_tab",
+    "roiFront": "1206,257,40,68",
+    "roiBack": "1206,257,40,68",
+    "description": "右侧竖排「商店」页签"
+  },
+  {
+    "itemName": "fq_summon_ten",
+    "roiFront": "1075,597,107,37",
+    "roiBack": "1075,597,107,37",
+    "description": "召唤十次按钮（礼券不足时点它会弹购买窗）"
+  },
+  {
+    "itemName": "fq_buy_max",
+    "roiFront": "983,525,37,40",
+    "roiBack": "983,525,37,40",
+    "description": "礼券购买窗里把数量拉满的⏫按钮（右面板）"
+  },
+  {
+    "itemName": "fq_buy_confirm",
+    "roiFront": "819,603,82,38",
+    "roiBack": "819,603,82,38",
+    "description": "礼券购买窗的确认购买按钮（右面板，勾玉 60/张）"
+  },
+  {
+    "itemName": "fq_detail_buy",
+    "roiFront": "557,551,166,65",
+    "roiBack": "557,551,166,65",
+    "description": "商品详情窗底部的金币购买按钮（点价格条先开详情窗，再点这里才真正扣钱）"
+  },
+  {
+    "itemName": "fq_tier_10",
+    "roiFront": "488,636,52,55",
+    "roiBack": "488,636,52,55",
+    "description": "底部累计召唤奖励第 1 档（10 次）"
+  },
+  {
+    "itemName": "fq_tier_20",
+    "roiFront": "566,636,52,55",
+    "roiBack": "566,636,52,55",
+    "description": "底部累计召唤奖励第 2 档（20 次）"
+  },
+  {
+    "itemName": "fq_tier_30",
+    "roiFront": "645,636,52,55",
+    "roiBack": "645,636,52,55",
+    "description": "底部累计召唤奖励第 3 档（30 次）"
+  },
+  {
+    "itemName": "fq_tier_40",
+    "roiFront": "723,636,52,55",
+    "roiBack": "723,636,52,55",
+    "description": "底部累计召唤奖励第 4 档（40 次）"
+  },
+  {
+    "itemName": "fq_tier_50",
+    "roiFront": "802,636,52,55",
+    "roiBack": "802,636,52,55",
+    "description": "底部累计召唤奖励第 5 档（50 次）"
+  },
+  {
+    "itemName": "fq_tier_60",
+    "roiFront": "881,636,52,55",
+    "roiBack": "881,636,52,55",
+    "description": "底部累计召唤奖励第 6 档（60 次）"
+  },
+  {
+    "itemName": "fq_no_jade_cancel",
+    "roiFront": "450,412,145,52",
+    "roiBack": "450,412,145,52",
+    "description": "「勾玉不足」提示框的「取消」按钮（中心 525,438）。必须点取消不能点确定——确定会跳去购买勾玉页面。实测红色连通域中心 (526,438)、OCR「取消」中心 (524.5,438.5)"
+  }
+]

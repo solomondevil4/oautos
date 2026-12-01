@@ -24,6 +24,12 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
 
         只容许丢一个字, 且剩余部分 >=3 字; 是否真的采用还要看 _match_character_index 的
         唯一命中判定, 所以「安月二十 / 安月二一」这类同前缀角色不会互相误认。
+
+        **12-01 04:20 又遇到丢两个字**: 账号 solomondevil11 的角色「过月二一」被 OCR 读成
+        「过月」(4 字只剩 2 字), 只丢 1 字的兜底匹配不上 ⇒ 切号连续两次失败、整号被跳过。
+        所以补一档「丢 2 字」, 剩余 >=2 字。安全性仍靠调用方的唯一命中判定:
+        同一账号若同时有「过月二十 / 过月二一」, 读到「过月」会同时命中多个候选,
+        _match_character_index 会拒绝点击并继续滑屏, 不会点错。
         """
         if not item or item == character_name:
             return False  # 精确匹配在主循环已处理
@@ -31,6 +37,12 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         for trimmed in (character_name[1:], character_name[:-1]):
             if len(trimmed) >= 3 and item == trimmed:
                 return True
+        # 连续丢 2 个字（OCR 把「二一」整段吞掉）。只认首/尾各丢 2 字这两种形态，
+        # 不做子串匹配 —— 子串会把「安月」这种过短的残片也放进来。
+        if len(character_name) >= 4:
+            for trimmed in (character_name[2:], character_name[:-2]):
+                if len(trimmed) >= 2 and item == trimmed:
+                    return True
         return False
 
     @staticmethod
