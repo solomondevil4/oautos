@@ -70,6 +70,10 @@ WHITELIST: set[tuple[str, str]] = {
     ("tasks/MetaDemon/assets.py", "A01"),
     ("tasks/MysteryShop/assets.py", "A01"),
     ("tasks/WantedQuests/assets.py", "A01"),
+    # 用户明确要求「只保留勾选框文字、不要说明文案」，amulet_push_after_refresh 是唯一
+    # 刻意不写 description 的字段（12-03）。本条按文件豁免 C05：该文件以后新增字段若漏写
+    # description，请先收窄/删掉这条，别让新字段借道漏网。
+    ("tasks/MysteryShop/config.py", "C05"),
     # 上游 b5b70f0a 把道馆主循环抽到 tasks/Component/DokanCore/task_base.py，
     # 这两个任务的 ScriptTask 都继承 DokanTaskBase，run() 在跨文件基类里。
     # find_inherited_run() 只追同文件内定义的基类，所以 T04 是误报，不改规则。

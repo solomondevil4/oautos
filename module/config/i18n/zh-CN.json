@@ -43,6 +43,8 @@
   "Black Daruma Scrap Push 3": "识别到 3 片御行达摩碎片时推送",
   "black_daruma_push_enable": "识别到整只御行达摩时推送",
   "Black Daruma Push Enable": "识别到整只御行达摩时推送",
+  "amulet_push_after_refresh": "刷新后识别到神秘咒符时推送",
+  "Amulet Push After Refresh": "刷新后识别到神秘咒符时推送",
   "mystery_shop_enable": "启用神秘商店",
   "mystery_shop_date": "神秘商店已跑日期",
   "friend_like_enable": "给指定好友点赞",

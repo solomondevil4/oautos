@@ -68,8 +68,8 @@ class ScriptTask(
     # 当前正在执行的账号对象, 由 run_one_account 在切号后设置, 跑完清空。
     # run_current_account 没有 account 参数, 判断「本号要不要跑神秘商店」要靠它。
     _current_account = None
-    # 本轮神秘商店扫到的整只/2片/3片黑碎。MysteryShop 被本任务调用时不自己发邮件,
-    # 而是塞进这个列表, 由 run_push_result 合并进「多号任务完成」那一封
+    # 本轮神秘商店扫到的整只/2片/3片黑碎、刷新后刷出的神秘咒符。MysteryShop 被本任务
+    # 调用时不自己发邮件, 而是塞进这个列表, 由 run_push_result 合并进「多号任务完成」那一封
     # (用户 11-14 要求: 不要再发现一次就发一封邮件)。
     # None = 本轮还没初始化; run_switch_account 每轮重置成空列表。
     mystery_shop_findings = None
@@ -352,11 +352,13 @@ class ScriptTask(
         return f"寄售券汇总：{len(tickets)}个账号买券，合计 {sum(tickets)} 张"
 
     def format_mystery_shop_findings(self) -> list:
-        """本轮神秘商店的达摩发现，拼成「多号任务完成」里的一段。
+        """本轮神秘商店的发现（达摩 / 刷新后咒符），拼成「多号任务完成」里的一段。
 
         为什么并进这一封（用户 11-14 要求）：以前 MysteryShop 扫到 2 片 / 3 片黑碎或
         整只御行达摩就立刻推一封，一轮 20 个号、每家店都可能刷出，手机上是几十封
         「神秘商店：发现 N 片御行达摩碎片」，真正要看的协战结果反而被埋掉。
+
+        段落名用「商店发现」而不是「达摩」：11-18 起还包括刷新后刷出的神秘咒符。
 
         逐行格式由 MysteryShop.format_findings() 提供（单独运行那封用的也是它，
         同一份格式只维护一处）；这里只多拼一行标题，写明多少个账号、多少件。
@@ -370,7 +372,7 @@ class ScriptTask(
         if not lines:
             return []
         return [
-            f'神秘商店达摩（{len(lines)}个账号 {len(findings)} 件）：',
+            f'神秘商店发现（{len(lines)}个账号 {len(findings)} 件）：',
             *lines,
         ]
 
@@ -428,9 +430,10 @@ class ScriptTask(
                 message += self.format_assist_count(result)
                 logger.info(message)
                 push_content.append(message)
-        # 神秘商店达摩发现（整只 / 2 片 / 3 片黑碎）：本轮所有号汇总成一段。
-        # 这些以前是 MysteryShop 发现一件发一封邮件，20 个号一轮能刷出几十封，
-        # 用户 11-14 要求统一并到跑完这一封里。下面超限分支也要强制保留这一段。
+        # 神秘商店发现（整只 / 2 片 / 3 片黑碎 / 刷新后刷出的神秘咒符）：
+        # 本轮所有号汇总成一段。这些以前是 MysteryShop 发现一件发一封邮件，
+        # 20 个号一轮能刷出几十封，用户 11-14 要求统一并到跑完这一封里。
+        # 下面超限分支也要强制保留这一段。
         ms_lines = self.format_mystery_shop_findings()
         if ms_lines:
             for message in ms_lines:
@@ -506,13 +509,13 @@ class ScriptTask(
             if csv_file:
                 self.config.notifier.push_file(*csv_file)
         elif ms_lines:
-            # 协战结果推送没开，但达摩发现是用户在【神秘商店】页单独开的开关，
+            # 协战结果推送没开，但商店发现是用户在【神秘商店】页单独开的开关，
             # 不能连带吞掉：只发这一段，有发现就发、没有就静默（和原来的不推送一致）。
             self.config.notifier.push(
                 title='多号任务完成',
                 content='{}\n{}'.format(self.config.config_name, '\n'.join(ms_lines)),
             )
-            logger.info('协战结果推送未开启，仅推送神秘商店达摩发现')
+            logger.info('协战结果推送未开启，仅推送神秘商店发现')
 
     def run_switch_account(self):
         """切换账号并执行协战任务"""

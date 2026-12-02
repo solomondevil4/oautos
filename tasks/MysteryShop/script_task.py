@@ -263,7 +263,8 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
     # _scan_screen 识别两次；列号不随滚动变（四列中心线固定），价格又能把同列的两只分开。
     # 账号与店面都要带：一键协战调用时账号标签是恒定不变的角色名，只有店面能区分 5 家店，
     # 少了它会把不同店的同列同价货当成重复（11-14 修）。
-    # 整只与碎片共用这个集合，所以键必须带种类前缀，否则同列同价的整只和碎片会互相顶掉。
+    # 整只、碎片、刷新后刷出的神秘咒符共用这个集合，所以键必须带种类前缀，
+    # 否则同列同价的整只和碎片会互相顶掉。
     # 类级默认值给「没走 run() 的入口」兜底，读它不会 AttributeError。
     daruma_push_seen = frozenset()
     # 推送正文开头的「这是哪个号」。神秘商店任务自己不知道当前账号（它是被一键协战
@@ -276,6 +277,7 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
     # 一键协战调用 run_shop_body 前会把它设成一个 list，本任务改成往 list 里塞记录，
     # 由调用方在整轮跑完后用一封「多号任务完成」发出去 —— 用户 11-14 要求：
     # 2/3 片黑碎和整只达摩不要再「发现一次就发一封邮件」，20 个号一轮几十封受不了。
+    # 刷新后刷出的神秘咒符（amulet_push_after_refresh）走同一个出口。
     # 只影响推送时机，识别、去重、买不买的判断一律不变。
     push_sink = None
     # 单独运行时本趟自己攒的发现，run_shop_body 每趟清空、run() 收尾统一发一封。
@@ -2412,6 +2414,46 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
         })
         logger.info(f'MysteryShop: {qty} 片黑碎（{tag} {price} 勾玉，单价 {unit:.1f}）已记入本趟汇总')
 
+    def _notify_amulet_found(self, ax: int, price: int, cfg) -> None:
+        """
+        刷新自己的商店后刷出神秘咒符（蓝票）时记一笔，**不在发现时发邮件**。
+
+        只记「刷新后」那一批：花 5 勾玉刷出来的新货才是用户要抢的情报
+        （刷新前那批当场就买 / 就分享了；第二趟逛的是好友店，不是自己的刷新）。
+        判据用 self.shop_tag —— _run_pass1 在刷新前后分别置成「刷新前」「刷新后」，
+        第二趟的店面标签是「第 N 家好友店」，天然不命中。
+
+        **与买不买完全解耦**：没勾「神秘咒符」购买、标价高于上限、勾玉不够，
+        识别到就记 —— 用户要的是「刷新后刷出蓝票了、标价多少」这个情报。
+
+        正文只写单价（货架标价本身就是单价，不是「总数 × N」的合计），
+        **不写数量、也不写会不会自动买**：蓝票一次最多买 3 张，数量对判断没价值。
+
+        去重与达摩共用 daruma_push_seen：同一次运行里
+        (种类, 账号, 店面, 列号, 单价) 相同只记一次 —— 滚动前后两屏有重叠，
+        同一格必然被识别两次；换店 / 刷新后店面变了，新一批货照记。
+        """
+        if not cfg.amulet_push_after_refresh:
+            return
+        if self.shop_tag != '刷新后':
+            return
+        tag = self._push_tag()
+        key = ('咒符', tag, self.shop_tag, self._col_key(ax + 20), int(price))
+        if key in self.daruma_push_seen:
+            logger.info(f'MysteryShop: 刷新后神秘咒符（{tag} {price} 勾玉）这一趟已经记过，跳过')
+            return
+        self.daruma_push_seen = set(self.daruma_push_seen) | {key}
+        self._collect_finding({
+            'kind': '咒符',
+            'tag': tag,
+            'price': int(price),
+            'qty': 1,
+            'unit': float(price),
+            'note': '',
+            'time': datetime.now(),
+        })
+        logger.info(f'MysteryShop: 刷新后神秘咒符（{tag} {price} 勾玉）已记入本趟汇总')
+
     def _collect_finding(self, record: dict) -> None:
         """把一条达摩发现交给「汇总出口」，发现本身不触发任何推送。
 
@@ -2429,11 +2471,21 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
 
     @staticmethod
     def format_findings(findings) -> list:
-        """按账号把达摩发现聚合成若干行，单独运行和一键协战共用这一份格式。
+        """按账号把商店发现聚合成若干行，单独运行和一键协战共用这一份格式。
 
         为什么按账号聚合而不是一件一行：一轮 20 个号 × 5 家店，2/3 片黑碎很容易刷出
         几十件，一件一行会把账号名重复几十遍，渠道单条上限（约 4KB）撑爆后只能改发文件。
         聚合后一个号一行、同号多件用「、」连着，信息量不减。
+
+        三类条目，格式各不相同：
+          - 整只御行达摩：`整只1920勾玉(会自动买)`，带一行短标记说明买不买；
+          - 御行达摩碎片：`3片240勾玉(80.0/片)`，必须带片数和单价，否则看不出贵不贵；
+          - 刷新后刷出的神秘咒符：`刷新后神秘咒符90勾玉`，**只写单价、只出一个数** ——
+            用户明确要求不写数量（蓝票一次最多买 3 张，数量没意义）、
+            也不写「会自动买 / 未勾选购买」。
+            实测 81 次识别每屏都只有 1 个咒符格（标价档 50/60/70/80/90），
+            所以正文永远只有一个价格；万一哪次同批刷出两格不同价，取**最低**那个
+            （用户关心的就是能不能买到便宜的，每一格的原始标价仍然逐条打在日志里）。
 
         只出文本、不带截图：合并后一封邮件只能内嵌一张图，逐条带图做不到。
         """
@@ -2444,8 +2496,14 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
         lines = []
         for tag, items in grouped.items():
             parts = []
+            amulet_price = 0
             for item in items:
-                if item.get('kind') == '整只':
+                kind = item.get('kind')
+                if kind == '咒符':
+                    price = int(item['price'])
+                    amulet_price = price if amulet_price <= 0 else min(amulet_price, price)
+                    continue
+                if kind == '整只':
                     note = item.get('note') or ''
                     parts.append(
                         f"整只{item['price']}勾玉" + (f'({note})' if note else '')
@@ -2454,11 +2512,17 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
                     parts.append(
                         f"{item['qty']}片{item['price']}勾玉({item['unit']:.1f}/片)"
                     )
+            if amulet_price > 0:
+                # 放最前面：用户开这个开关就是为了第一时间看到刷新后的蓝票。
+                # 单独运行本任务时没有账号标签（_push_tag 退回 shop_tag），tag 本身就是
+                # 「刷新后」，条目里不再重复一遍 —— 否则会写成「刷新后：刷新后神秘咒符」。
+                head = '' if tag == '刷新后' else '刷新后'
+                parts.insert(0, f'{head}神秘咒符{amulet_price}勾玉')
             lines.append(f'{tag}：' + '、'.join(parts))
         return lines
 
     def push_findings_summary(self) -> None:
-        """单独运行本任务时，把这一趟扫到的达摩合并成一封发出。
+        """单独运行本任务时，把这一趟扫到的发现（达摩 / 刷新后咒符）合并成一封发出。
 
         **一次商店只发一封**（用户 11-14 要求），不再发现一件发一封。
         被一键协战调用时不走这里：push_sink 非 None，发现已交给调用方，
@@ -2470,11 +2534,11 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
             return
         findings = list(self._local_findings or [])
         if not findings:
-            logger.info('MysteryShop: 本趟没有达摩发现，不发汇总推送')
+            logger.info('MysteryShop: 本趟没有达摩 / 咒符发现，不发汇总推送')
             return
         lines = self.format_findings(findings)
         content = f'{datetime.now():%m-%d %H:%M}\n' + '\n'.join(lines)
-        logger.info(f'MysteryShop: 本趟 {len(findings)} 件达摩发现汇总成一封推送')
+        logger.info(f'MysteryShop: 本趟 {len(findings)} 件商店发现汇总成一封推送')
         try:
             if not self.config.notifier.push(title=self.PUSH_TITLE, content=content):
                 logger.warning('MysteryShop: 达摩汇总推送失败，'
@@ -2575,7 +2639,7 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
         # 最便宜那家买（用户 11-18 要求）。以前它只打一条识别日志，理由「每店同价、
         # 没必要绕路」—— 现在用户宁可绕路也要拿到便宜那张。
         # lines 复用上面那份，售罄的蓝票格在这里被剔掉：既不进比价池，也不进分享判据。
-        items += self._scan_amulet(image, lines, cfg)
+        items += self._scan_amulet(image, lines, cfg, notify)
         return items
 
     def _mark_worthy(self, kind: str, price: int, unit: float, cfg) -> None:
@@ -2602,10 +2666,14 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
         if 0 < value <= cap:
             self.share_worthy = set(self.share_worthy) | {kind}
 
-    def _scan_amulet(self, image, lines=None, cfg=None) -> list:
+    def _scan_amulet(self, image, lines=None, cfg=None, notify: bool = True) -> list:
         """
         识别这一屏的「神秘咒符」（蓝票）：打一条识别日志、记进分享判据，
         **并返回比价用的条目**（11-18 起参与第二趟跨店比价）。
+
+        notify=True 时顺带把「刷新后刷出的咒符」记进推送汇总（开关与时机都在
+        _notify_amulet_found 里判，与买不买无关）。第二趟回程重扫同一家店时调用方
+        会传 notify=False，避免同一条重复记两遍。
 
         返回结构与 _scan_image_items 完全一致，另加 'read_dialog': True ——
         蓝票确认框带「- 1 +」数量调节，价格显示的是这一单的总价，
@@ -2667,6 +2735,9 @@ class ScriptTask(FriendshipPoints, MysteryShopAssets, GeneralInvite):
                 logger.info(f'MysteryShop: [识别] 神秘咒符({ax},{ay}) 标价读不到，不进比价池')
                 continue
             self._mark_worthy('神秘咒符', price, float(price), cfg)
+            if notify:
+                # 价格读得到才记：读不到标价的格子本来也买不了，推出去只是噪声。
+                self._notify_amulet_found(ax, price, cfg)
             items.append({'kind': '神秘咒符', 'price': price, 'qty': 1, 'unit': float(price),
                           'ax': ax, 'ay': ay, 'tmpl_h': h, 'click': self.BLUE_CLICK,
                           # 两份确认框模板都给全（老式 / 新式），少一份就会「弹窗开着却报

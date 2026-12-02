@@ -149,6 +149,10 @@ class ShopConfig(BaseModel):
                     '需要先在「设置 - 推送」里配好渠道（邮箱等）；没配好时只写一行日志，'
                     '不会影响正常购买。',
     )
+    amulet_push_after_refresh: bool = Field(
+        default=False,
+        title='刷新后识别到神秘咒符时推送',
+    )
 
     shop_kaiko_3: bool = Field(
         default=False,
