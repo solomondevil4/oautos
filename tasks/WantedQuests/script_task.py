@@ -493,7 +493,11 @@ class ScriptTask(WQExplore, SecretScriptTask, WantedQuestsAssets):
             self.screenshot()
             if get_timer.reached():
                 raise GameTooManyClickError('Talks too long, force to restart')
-            if self.appear(self.I_UI_BACK_RED) or self.appear(self.I_WQSE_FIRE):
+            if (
+                self.appear(self.I_UI_BACK_RED)
+                or self.appear(self.I_WQSE_FIRE)
+                or self.appear(self.I_WQSE_SPECIAL_FIRE)
+            ):
                 break
             else:
                 self.click(random_click(ltrb=(True, False, False, False)), interval=0.3)
