@@ -399,6 +399,8 @@ class ScriptTask(GameUi, FindJadeAssets, AssistBattleAssets):
             "need_invite_vip": WantedQuestsEx.need_invite_vip,
             "get_cooperation_info": WantedQuestsEx.get_cooperation_info,
             "get_invite_vip_name": WantedQuestsEx.get_invite_vip_name,
+            # 好友名精确匹配 + 命中即停，修 12-03 误点陌生人的问题
+            "cooperation_invite": WantedQuestsEx.cooperation_invite,
             "next_run": WantedQuestsEx.next_run,
             "invite_success_callback": WantedQuestsEx.invite_success_callback,
             # 普勾额度: 按格子类型分别判额度, 满了就跳过该格

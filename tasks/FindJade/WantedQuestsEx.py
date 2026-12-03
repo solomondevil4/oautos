@@ -290,6 +290,76 @@ def all_cooperation_invite(self, name_all: str = None):
     return ret
 
 
+def _ocr_exact_click(self, target, name: str) -> bool:
+    """好友名整串精确相等才算命中，命中即点这一行。
+
+    为什么不用 ocr_appear_click：RuleOcr.filter 在整串匹配不到时会退化成逐字符匹配
+    （base_ocr.py:280-298），目标「安宁时而」拆出的「时」命中列2 的「音起时」，
+    导致列1 点对了还多点一个陌生人（12-03 solomon 号实测）。
+    这里绕过 filter，直接拿 detect_and_ocr 的结果逐行做全等比较，宁可漏点也不点错。
+    """
+    results = target.detect_and_ocr(self.device.image)
+    for index, boxed in enumerate(results):
+        if boxed.ocr_text != name:
+            continue
+        # 坐标算法与 Full.ocr_full 一致：box 是 crop 后相对坐标，要加 roi 偏移
+        box = boxed.box
+        target.area = (
+            box[0, 0] + target.roi[0], box[0, 1] + target.roi[1],
+            box[1, 0] - box[0, 0], box[2, 1] - box[0, 1],
+        )
+        x, y = target.coord()
+        self.device.click(x=x, y=y, control_name=target.name)
+        logger.info('好友精确命中 [%s] 第 %s 行，点击 (%s,%s)', name, index, x, y)
+        return True
+    logger.info('好友 [%s] 在本列未精确命中（OCR 读到 %s 行）', name, len(results))
+    return False
+
+
+def cooperation_invite(self, btn, name: str):
+    """单个协作任务邀请 —— 覆盖上游，修复逐字符兜底误点陌生人的问题。
+
+    与上游唯一的行为差异（tasks/WantedQuests/script_task.py:640-682）：
+      - 命中判定改为整串全等（见 _ocr_exact_click），不再逐字符兜底；
+      - 列1 命中就不再点列2，杜绝「点中目标 + 多点一个陌生人」。
+    两轮查找（同服 → 跨服）、跨服高亮检测、取消/确定流程全部照搬上游，
+    因此「好友里没找到、跨服找到」仍能正常邀请。
+    """
+    self.ui_click(btn, stop=self.I_WQ_INVITE_ENSURE, interval=2.5)
+
+    find = False
+    for i in range(2):
+        self.wait_until_appear(self.I_WQ_INVITE_FRIEND_LIST_APPEAR, wait_time=4)
+        self.screenshot()
+        # 先列1，命中即停；没命中才试列2
+        find = _ocr_exact_click(self, self.O_WQ_INVITE_COLUMN_1, name)
+        if not find:
+            find = _ocr_exact_click(self, self.O_WQ_INVITE_COLUMN_2, name)
+        if find:
+            self.wait_until_appear(self.I_WQ_INVITE_SELECTED, wait_time=2)
+            self.screenshot()
+            if self.appear(self.I_WQ_INVITE_SELECTED):
+                logger.info('friend found and selected')
+                break
+            # OCR识别到文字 但是没有选中（选择好友时弹出协作邀请导致选择失败），下轮重试
+        # 检测跨服好友按钮是否高亮
+        while 1:
+            self.screenshot()
+            if not self.appear_highlight(self.I_WQ_INVITE_DIFF_SVR_HIGHLIGHT):
+                self.click(self.I_WQ_INVITE_DIFF_SVR)
+                continue
+            break
+        # 等待好友列表加载
+        self.wait_until_appear(self.I_WQ_INVITE_DIFF_SVR_HIGHLIGHT, wait_time=4)
+    if not find:
+        self.screenshot()
+        self.ui_click_until_disappear(self.I_WQ_INVITE_CANCEL, interval=1.5)
+        logger.info('好友 [%s] 同服与跨服均未精确找到，取消本次邀请', name)
+        return False
+    self.ui_click_until_disappear(self.I_WQ_INVITE_ENSURE, interval=1)
+    return True
+
+
 def get_config(self):
     # FindJade 复用 WantedQuests 的执行逻辑，保留用户在 WQ 中配置的
     # battle_priority 等任务参数，仅覆盖 FindJade 专用的协作设置。
