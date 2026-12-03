@@ -807,27 +807,45 @@ class GeneralInvite(BaseTask, GeneralInviteAssets):
 
         return True
 
-    def check_then_accept(self) -> bool:
+    def check_then_accept(self, timeout=None, default_invite=True) -> bool:
         """
         队员接受邀请
-        :return:
+
+        :param timeout: 本次接受操作的时间上限（秒）。DraftDuel 队员等待每次轮询传
+                        min(5, 剩余等待秒数)，治上游「while True 无超时」把整个任务卡死；
+                        老调用方（探索/御魂等 8 处）不传，保持原无上限行为不变。
+                        传 0/负数表示外层已到总超时，直接收手交还调用方。
+        :param default_invite: 是否允许点击「默认接受邀请（I_I_ACCEPT_DEFAULT）」。
+                        与 LGG686/self 对齐：开启时优先尝试默认接受，关闭时跳过它仅走普通接受；
+                        老调用方不传时默认 True 保持原行为不变。
+        :return: 成功进房间 True；没等到邀请 / 超时 / 被秒开返回 False
         """
         if not self.appear_accept():
             return False
-        logger.info('Click accept')
+        logger.info(f'Click accept (timeout={timeout}, default_invite={default_invite})')
+        # 外层已到 600s 总超时时会传 <=0，别再点任何按钮，直接交还调用方收尾
+        if timeout is not None and timeout <= 0:
+            logger.info('Check then accept skip: timeout already exhausted')
+            return False
+        timer = Timer(timeout).start() if timeout is not None else None
         while True:
             self.screenshot()
             if self.is_in_room():
+                logger.info('Check then accept success: in room')
                 return True
             # 被秒开
             # https://github.com/runhey/OnmyojiAutoScript/issues/230
             if self.appear(GeneralBattleAssets.I_EXIT):
+                logger.info('Check then accept stop: battle started without room')
+                return False
+            if timer is not None and timer.reached():
+                logger.info(f'Check then accept timeout after {timeout}s, give back to caller')
                 return False
             if self.appear_then_click(self.I_I_NO_DEFAULT, interval=1):
                 continue
             if self.appear_then_click(self.I_GI_SURE, interval=1):
                 continue
-            if self.appear_then_click(self.I_I_ACCEPT_DEFAULT, interval=1):
+            if default_invite and self.appear_then_click(self.I_I_ACCEPT_DEFAULT, interval=1):
                 continue
             if self.appear_then_click(self.I_I_ACCEPT, interval=1) or \
                     self.appear_then_click(self.I_I_ACCEPT_APPRENTICE, interval=1):
