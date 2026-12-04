@@ -70,6 +70,11 @@ class HonorRoom(BaseModel):
     enable: bool = Field(title='Enable', default=False)
     mystery_amulet: bool = Field(title='Mystery Amulet', default=False, description='mystery_amulet_help_honor')
     black_daruma_scrap: bool = Field(title='Black Daruma Scrap', default=False, description='black_daruma_scrap_help_honor')
+    season_six_star_soul: bool = Field(
+        title='Season Six Star Soul',
+        default=False,
+        description='默认买十个',
+    )
 
 
 class FriendshipPoints(BaseModel):

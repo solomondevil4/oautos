@@ -1,0 +1,65 @@
+[
+  {
+    "itemName": "honor_blue",
+    "imageName": "honor_honor_blue.png",
+    "roiFront": "868,152,100,100",
+    "roiBack": "154,113,864,476",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "蓝票"
+  },
+  {
+    "itemName": "honor_black",
+    "imageName": "honor_honor_black.png",
+    "roiFront": "645,406,100,100",
+    "roiBack": "145,96,883,491",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "黑蛋碎片"
+  },
+  {
+    "itemName": "honor_white",
+    "imageName": "honor_honor_white.png",
+    "roiFront": "424,399,100,100",
+    "roiBack": "155,127,841,388",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "三星白蛋"
+  },
+  {
+    "itemName": "honor_season_tab",
+    "imageName": "honor_honor_season_tab.png",
+    "roiFront": "1185,375,45,62",
+    "roiBack": "1178,88,60,531",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "斗技展开后的赛年子页签"
+  },
+  {
+    "itemName": "honor_season_check",
+    "imageName": "honor_honor_season_check.png",
+    "roiFront": "160,60,120,120",
+    "roiBack": "140,40,180,160",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "赛年商店左上角独有标志"
+  },
+  {
+    "itemName": "honor_season_cum",
+    "imageName": "honor_honor_season_cum.png",
+    "roiFront": "718,4,42,46",
+    "roiBack": "650,0,180,60",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "赛年商店顶部累计荣誉图标兜底标志"
+  },
+  {
+    "itemName": "honor_season_soul",
+    "imageName": "honor_honor_season_soul.png",
+    "roiFront": "185,222,135,120",
+    "roiBack": "145,120,900,480",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "赛年六星御魂匣子（含白字标题防误点售罄）"
+  }
+]

@@ -137,6 +137,14 @@ class RichManAssets:
 	I_HONOR_BLACK = RuleImage(roi_front=(645,406,100,100), roi_back=(145,96,883,491), threshold=0.8, method="Template matching", file="./tasks/RichMan/mall/honor/honor_honor_black.png")
 	# 三星白蛋 
 	I_HONOR_WHITE = RuleImage(roi_front=(424,399,100,100), roi_back=(155,127,841,388), threshold=0.8, method="Template matching", file="./tasks/RichMan/mall/honor/honor_honor_white.png")
+	# 斗技展开后的赛年子页签 
+	I_HONOR_SEASON_TAB = RuleImage(roi_front=(1185,375,45,62), roi_back=(1178,88,60,531), threshold=0.8, method="Template matching", file="./tasks/RichMan/mall/honor/honor_honor_season_tab.png")
+	# 赛年商店左上角独有标志 
+	I_HONOR_SEASON_CHECK = RuleImage(roi_front=(160,60,120,120), roi_back=(140,40,180,160), threshold=0.8, method="Template matching", file="./tasks/RichMan/mall/honor/honor_honor_season_check.png")
+	# 赛年商店顶部累计荣誉图标兜底标志 
+	I_HONOR_SEASON_CUM = RuleImage(roi_front=(718,4,42,46), roi_back=(650,0,180,60), threshold=0.8, method="Template matching", file="./tasks/RichMan/mall/honor/honor_honor_season_cum.png")
+	# 赛年六星御魂匣子（含白字标题防误点售罄） 
+	I_HONOR_SEASON_SOUL = RuleImage(roi_front=(185,222,135,120), roi_back=(145,120,900,480), threshold=0.8, method="Template matching", file="./tasks/RichMan/mall/honor/honor_honor_season_soul.png")
 
 
 	# Ocr Rule Assets
