@@ -187,5 +187,41 @@
     "method": "Template matching",
     "threshold": 0.85,
     "description": "购买确认框数量行最右侧的「最大」圆按钮（72x72，深棕底 + 两个向上箭头），点它把数量直接拉到这次能买的上限（剩 3 次就一次买 3 份）。**只有部分道具的确认框才有这个按钮**（神秘咒符、八岐大蛇鳞片这类带「- 1 +」数量调节的才有；不带数量调节的确认框连这个按钮都不渲染），所以它是「有就点、没有就按数量 1 点勾玉」的可选步骤。位置同样会随弹窗布局上下动：截图标定 (748,431)，八岐大蛇鳞片那张实机确认框在 (748,445)，差 14px，roiBack 给 636,376,232,144 覆盖整条数量行右侧。分数：本素材原图 1.0000、另一张同款确认框 1.0000、实机 05_dialog 0.9741；133 张负样本最高 0.7309（同一屏里的「+」按钮 0.6216、「-」按钮 0.6397、勾玉确认键 0.2559），阈值 0.85 两头余量都在 0.12 以上"
+  },
+  {
+    "itemName": "flag_1_on",
+    "imageName": "ms_share_tab_on.png",
+    "roiFront": "379,131,43,15",
+    "roiBack": "370,125,60,25",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "神秘商店分享面板「好友」页签选中态（浅米色下缘色带）。复用组队邀请的纯色块模板，只重标 ROI：分享面板页签位置与组队邀请不同，原 roiBack(344,128,62,19) 只框到左半截、分 0.29 导致 ui_click 空等 60s 卡死。实测好友位 ROI(370,125,60,25)：好友选中 0.979、跨区选中 0.737，阈值 0.8 可区分"
+  },
+  {
+    "itemName": "flag_1_off",
+    "imageName": "ms_share_tab_off.png",
+    "roiFront": "370,128,58,20",
+    "roiBack": "370,125,60,25",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "神秘商店分享面板「好友」页签未选中态（深棕色下缘色带）。实测同 ROI：好友选中 0.158、跨区选中 0.938"
+  },
+  {
+    "itemName": "flag_2_on",
+    "imageName": "ms_share_tab_on.png",
+    "roiFront": "492,130,43,15",
+    "roiBack": "465,125,70,25",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "神秘商店分享面板「跨区」页签选中态。与 flag_1_on 复用同一浅米色模板，靠 ROI 区分位置（颜色判状态、ROI 判位置）。原 gi_flag_2_on.png 混阴影实测只有 0.73，改复用纯净模板后跨区选中 0.909、好友选中 0.568"
+  },
+  {
+    "itemName": "flag_2_off",
+    "imageName": "ms_share_tab_off.png",
+    "roiFront": "469,131,58,17",
+    "roiBack": "465,125,70,25",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "神秘商店分享面板「跨区」页签未选中态。实测同 ROI：好友选中 0.9999、跨区选中 0.126"
   }
 ]

@@ -82,6 +82,14 @@ class MysteryShopAssets:
 	I_MS_JADE_BUY = RuleImage(roi_front=(591,498,49,45), roi_back=(400,370,480,340), threshold=0.85, method="Template matching", file="./tasks/MysteryShop/ms/ms_ms_jade_buy.png")
 	# 购买确认框数量行最右侧的「最大」圆按钮（72x72，深棕底 + 两个向上箭头），点它把数量直接拉到这次能买的上限（剩 3 次就一次买 3 份）。**只有部分道具的确认框才有这个按钮**（神秘咒符、八岐大蛇鳞片这类带「- 1 +」数量调节的才有；不带数量调节的确认框连这个按钮都不渲染），所以它是「有就点、没有就按数量 1 点勾玉」的可选步骤。位置同样会随弹窗布局上下动：截图标定 (748,431)，八岐大蛇鳞片那张实机确认框在 (748,445)，差 14px，roiBack 给 636,376,232,144 覆盖整条数量行右侧。分数：本素材原图 1.0000、另一张同款确认框 1.0000、实机 05_dialog 0.9741；133 张负样本最高 0.7309（同一屏里的「+」按钮 0.6216、「-」按钮 0.6397、勾玉确认键 0.2559），阈值 0.85 两头余量都在 0.12 以上 
 	I_MS_MAX_BUY = RuleImage(roi_front=(748,431,72,72), roi_back=(636,376,232,144), threshold=0.85, method="Template matching", file="./tasks/MysteryShop/ms/ms_ms_max.png")
+	# 神秘商店分享面板「好友」页签选中态（浅米色下缘色带）。复用组队邀请的纯色块模板，只重标 ROI：分享面板页签位置与组队邀请不同，原 roiBack(344,128,62,19) 只框到左半截、分 0.29 导致 ui_click 空等 60s 卡死。实测好友位 ROI(370,125,60,25)：好友选中 0.979、跨区选中 0.737，阈值 0.8 可区分 
+	I_FLAG_1_ON = RuleImage(roi_front=(379,131,43,15), roi_back=(370,125,60,25), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_share_tab_on.png")
+	# 神秘商店分享面板「好友」页签未选中态（深棕色下缘色带）。实测同 ROI：好友选中 0.158、跨区选中 0.938 
+	I_FLAG_1_OFF = RuleImage(roi_front=(370,128,58,20), roi_back=(370,125,60,25), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_share_tab_off.png")
+	# 神秘商店分享面板「跨区」页签选中态。与 flag_1_on 复用同一浅米色模板，靠 ROI 区分位置（颜色判状态、ROI 判位置）。原 gi_flag_2_on.png 混阴影实测只有 0.73，改复用纯净模板后跨区选中 0.909、好友选中 0.568 
+	I_FLAG_2_ON = RuleImage(roi_front=(492,130,43,15), roi_back=(465,125,70,25), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_share_tab_on.png")
+	# 神秘商店分享面板「跨区」页签未选中态。实测同 ROI：好友选中 0.9999、跨区选中 0.126 
+	I_FLAG_2_OFF = RuleImage(roi_front=(469,131,58,17), roi_back=(465,125,70,25), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_share_tab_off.png")
 
 
 	# Ocr Rule Assets
@@ -143,7 +151,7 @@ class MysteryShopAssets:
 	I_MS_CHECK_BLUE = RuleImage(roi_front=(592,241,88,94), roi_back=(455,235,261,146), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_ms_check_blue.png")
 	# 确认框里的**御行达摩碎片**大图。整只御行达摩目前没有确认框素材，代码里传 None、不验身份（见 script_task 的 _buy_heisui_at）—— 两者图标本体确实是同一张达摩脸，但确认框外框一个是六边形斜角、一个是方形直角，碎片模板能不能套上没实测过，不敢赌。**这张的右边缘会把片数角标框进来**：裁切范围 598,258 起 86×92，右边界到 x684，而角标起点是 x667 —— 1 片时角标不显示（实测 0.939），2 片时显示「2」落到框内（实测 0.911），数字更粗还会继续掉。仍然过 0.8 阈值，但余量只有 0.111~0.061，所以 2 片起请配合 ms_check_black_new 一起用（那张把角标整块裁掉了，1 片 0.991 / 2 片 1.000） 
 	I_MS_CHECK_BLACK = RuleImage(roi_front=(598,258,86,92), roi_back=(455,238,273,123), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_ms_check_black.png")
-	# **把右下角片数角标整块裁掉**的御行达摩碎片大图，70×92。碎片确认框右下角会显示这一单有几片（1 片时不显示角标，2 片起才显示数字），数字本身随片数变，留在模板里就等于只认某一种片数：老的 ms_check_black（86 宽）在 2 片弹窗上只有 0.911，片数再多一点还会继续掉（角标换成粗体 8 时掉到 0.846，离 0.8 阈值只剩 0.046）。这张从 x595 起只取 70 像素宽（角标起点 x667），宽度刚好停在角标左边，竖向取满 92 像素保住达摩脸的双眼 / 嘴 / 底部金色底座。用户 11-04 提供 1 片(54 勾玉) 与 2 片(144 勾玉) 两张截图指定这么裁。标定：正样本 **1 片 0.991 / 2 片 1.000，两张命中位置都是 (595,258)**（说明 1 片与 2 片的确认框大图位置像素级一致，一份模板通吃）；负样本 三星太鼓弹窗 0.220、神秘符咒弹窗 0.253、四星太鼓弹窗 0.182、金币纸扇弹窗 0.240、货架 0.211~0.243。阈值 0.85 两侧余量 0.141 / 0.597。与老模板并存，任一命中即算，老的那份留着兜底（1 片场景实买验证过） 
+	# **把右下角片数角标整块裁掉**的御行达摩碎片大图，70×92。碎片确认框右下角会显示这一单有几片（1 片时不显示角标，2 片起才显示数字），数字本身随片数变，留在模板里就等于只认某一种片数：老的 ms_check_black（86 宽）在 2 片弹窗上只有 0.911，片数再多一点还会继续掉（角标换成粗体 8 时掉到 0.846，离 0.8 阈值只剩 0.046）。这张从 x595 起只取 70 像素宽（角标起点 x667），宽度刚好停在角标左边，竖向取满 92 像素保住达摩脸的双眼 / 嘴 / 底部金色底座。用户 11-04 提供 1 片(54 勾玉) 与 2 片(144 勾玉) 两张截图指定这么裁。标定：正样本 **1 片 0.991 / 2 片 1.000 / 3 片 0.990，三张命中位置全是 (595,258)**（说明各片数的确认框大图位置像素级一致，一份模板通吃；3 片那张单价 40 勾玉、角标「3」明显比「2」靠右下，仍不受影响）；负样本 三星太鼓弹窗 0.220、神秘符咒弹窗 0.253、四星太鼓弹窗 0.182、金币纸扇弹窗 0.240、货架 0.211~0.243。阈值 0.85 两侧余量 0.141 / 0.597。与老模板并存，任一命中即算，老的那份留着兜底（1 片场景实买验证过） 
 	I_MS_CHECK_BLACK_NEW = RuleImage(roi_front=(595,258,70,92), roi_back=(500,170,320,200), threshold=0.85, method="Template matching", file="./tasks/MysteryShop/ms/ms_ms_check_black_new.png")
 	# description 
 	I_MS_CHECK_TAIKO_3 = RuleImage(roi_front=(567,259,70,81), roi_back=(465,245,252,124), threshold=0.8, method="Template matching", file="./tasks/MysteryShop/ms/ms_ms_check_taiko_3.png")
