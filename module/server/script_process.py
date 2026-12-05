@@ -47,14 +47,28 @@ class ScriptProcess(ScriptWSManager):
             return None
         return message
 
+    def _terminate_process(self) -> None:
+        if self._process is None:
+            return
+        if self._process.is_alive():
+            self._process.terminate()
+            self._process.join(timeout=3)
+            if self._process.is_alive():
+                logger.warning(f'Script {self.config_name} did not exit after terminate, killing')
+                self._process.kill()
+                self._process.join(timeout=2)
+        self._process = None
+
     async def start(self):
-        self.state = ScriptState.RUNNING
-        await self.broadcast_state({"state": self.state})
         if self._process:
             logger.warning(f'Script {self.config_name} is initialized')
         if self._process and self._process.is_alive():
             logger.warning(f'Script {self.config_name} is already running and first stop it')
-            self.stop()
+            self._terminate_process()
+        else:
+            self._process = None
+        self.state = ScriptState.RUNNING
+        await self.broadcast_state({"state": self.state})
         self._process = _SCRIPT_PROCESS_CONTEXT.Process(
             target=func,
             args=(self.config_name, self.state_queue, self.log_pipe_in,),
@@ -72,9 +86,9 @@ class ScriptProcess(ScriptWSManager):
             return
         if not self._process.is_alive():
             logger.warning(f'Script {self.config_name} is not running')
+            self._process = None
             return
-        self._process.terminate()
-        self._process = None
+        self._terminate_process()
 
     async def coroutine_broadcast_state(self):
         try:
