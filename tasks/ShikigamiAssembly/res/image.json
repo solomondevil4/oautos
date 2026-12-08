@@ -1,0 +1,74 @@
+[
+  {
+    "itemName": "illustration_tag",
+    "imageName": "res_illustration_tag.png",
+    "roiFront": "901,12,20,29",
+    "roiBack": "895,6,32,41",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "插画屋右上角插画标志"
+  },
+  {
+    "itemName": "illustration_back",
+    "imageName": "res_illustration_back.png",
+    "roiFront": "18,12,32,32",
+    "roiBack": "6,4,60,54",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "插画屋左上角返回按钮"
+  },
+  {
+    "itemName": "summon_two_tickets",
+    "imageName": "res_summon_two_tickets.png",
+    "roiFront": "281,445,45,28",
+    "roiBack": "265,429,77,60",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "召唤界面2张蓝票标识"
+  },
+  {
+    "itemName": "assembly_daruma",
+    "imageName": "res_assembly_daruma.png",
+    "roiFront": "206,513,65,41",
+    "roiBack": "200,507,77,53",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "召唤界面集结达摩入口"
+  },
+  {
+    "itemName": "bottom_two_tickets",
+    "imageName": "res_bottom_two_tickets.png",
+    "roiFront": "1178,470,42,33",
+    "roiBack": "1172,464,54,45",
+    "method": "Template matching",
+    "threshold": 0.75,
+    "description": "集结界面右下角2张蓝票标识"
+  },
+  {
+    "itemName": "bottom_assembly_daruma",
+    "imageName": "res_bottom_assembly_daruma.png",
+    "roiFront": "1079,542,89,70",
+    "roiBack": "1073,536,101,82",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "集结界面右下角集结达摩"
+  },
+  {
+    "itemName": "battle_victory",
+    "imageName": "res_battle_victory.png",
+    "roiFront": "412,148,166,87",
+    "roiBack": "406,142,178,99",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "集结战斗胜利标识"
+  },
+  {
+    "itemName": "battle_soul_reward",
+    "imageName": "res_battle_soul_reward.png",
+    "roiFront": "543,451,162,132",
+    "roiBack": "537,445,174,144",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "集结战斗结算魂图标"
+  }
+]

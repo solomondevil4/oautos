@@ -89,5 +89,10 @@
   "fuqi_lucky_bag_help": "每周顺带做一次福气赏：点商店街景的红达摩进活动页，召唤十次（礼券不够会先试购买，买不到就整节收手回庭院）、领底部累计奖励、再用金币买契约书·御行达摩（余额不足 120 跳过）。默认关闭。",
   "Fuqi Lucky Bag": "福气赏礼盒与每日商店",
   "season_six_star_soul": "赛年六星御魂",
-  "Season Six Star Soul": "赛年六星御魂"
+  "Season Six Star Soul": "赛年六星御魂",
+  "ShikigamiAssembly": "式神集结",
+  "shikigami_assembly": "式神集结",
+  "shikigami_assembly_config": "式神集结配置",
+  "handled_end_date": "已处理周期截止日（自动）",
+  "handled_end_date_help": "脚本自动维护，用于避免同一期插画周期下架前重复进入召唤集结。"
 }

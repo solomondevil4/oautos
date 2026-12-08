@@ -1,0 +1,56 @@
+[
+  {
+    "itemName": "illustration_house",
+    "roiFront": "338,682,68,31",
+    "roiBack": "338,682,68,31",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "插画屋",
+    "description": "商店底栏插画屋"
+  },
+  {
+    "itemName": "illustration_countdown",
+    "roiFront": "156,10,221,28",
+    "roiBack": "156,10,221,28",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "插画屋顶部本期插画下架倒计时"
+  },
+  {
+    "itemName": "defer_later",
+    "roiFront": "200,280,880,400",
+    "roiBack": "200,280,880,400",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "稍后再议",
+    "description": "弹窗稍后再议按钮"
+  },
+  {
+    "itemName": "click_anywhere_continue",
+    "roiFront": "542,461,191,30",
+    "roiBack": "542,461,191,30",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "点击任意位置继续",
+    "description": "点击任意位置继续"
+  },
+  {
+    "itemName": "click_screen_continue",
+    "roiFront": "553,675,170,37",
+    "roiBack": "553,675,170,37",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "点击屏幕继续",
+    "description": "点击屏幕继续"
+  },
+  {
+    "itemName": "trial_battle",
+    "roiFront": "1063,603,125,37",
+    "roiBack": "1063,603,125,37",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "试炼战斗",
+    "description": "集结界面右下角试炼战斗文字"
+  }
+]
