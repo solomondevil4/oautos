@@ -103,6 +103,19 @@ class DraftDuelRoundStateMixin:
             self._draft_wait_lobby_seen = False
         return new_round
 
+    def _is_outside_draft_report_page(self) -> bool:
+        """位于干净庭院或町中且不在协同对弈大厅时，说明已脱离对弈界面。"""
+        in_lobby = any(
+            rule is not None and self.appear(rule)
+            for rule in (GameUiAssets.I_DRAFT_DUEL, getattr(self, 'I_WAIT_FIGHT_LOBBY', None))
+        )
+        if in_lobby:
+            return False
+        return bool(
+            self.appear(GameUiAssets.I_CHECK_MAIN)
+            or self.appear(GameUiAssets.I_CHECK_TOWN)
+        )
+
     def _dismiss_round_report(self) -> bool:
         """番胜浮窗与奖励浮窗都浮在大厅上，两者都不在了才算回到干净的组队大厅。
 
@@ -123,6 +136,9 @@ class DraftDuelRoundStateMixin:
                     and not self.appear(self.I_UI_AWARD)
                     and self.appear(self.I_WAIT_FIGHT_LOBBY)):
                 return True
+            if self._is_outside_draft_report_page():
+                logger.info('DraftDuel round report absent on main/town page; stop blank clicks')
+                return False
             self.click(self.C_ROUND_REPORT_BLANK, interval=1)
         logger.warning('DraftDuel round report still covers the lobby')
         return False
