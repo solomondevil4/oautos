@@ -39,6 +39,22 @@ class MallNavbar(GameUi, RichManAssets):
         """
         self._enter_scales()
         self.ui_click(self.I_MALL_BONDLINGS_SURE, self.I_MALL_BONDLINGS_ON)
+        # 顶部货币栏比下方货架早约 0.4s 出现，额外等待货架控件淡入稳定后再开始选购
+        shelf_markers = (
+            self.I_MALL_BONDLINGS_CHECK,
+            self.I_BL_BUY_SOULS,
+            self.I_BL_BUY_STONE,
+            self.I_BL_BUY_HIGH,
+            self.I_BL_BUY_MEDIUM,
+        )
+        shelf_timer = Timer(5).start()
+        while not shelf_timer.reached():
+            self.screenshot()
+            if any(self.appear(marker) for marker in shelf_markers):
+                time.sleep(0.2)
+                return
+            time.sleep(0.2)
+        logger.warning('Bondlings shelf did not finish loading within 5s')
 
     def _enter_sundry(self):
         """
