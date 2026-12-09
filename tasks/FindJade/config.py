@@ -127,6 +127,23 @@ class FindJadeConfig(ConfigBase):
     special_jade_cycle: str = Field(default='', description='脚本维护：现勾计数时段')
     food_invited: int = Field(default=0, description='脚本维护：粮协计数')
     food_cycle: str = Field(default='', description='脚本维护：粮协计数时段')
+    end_switch_enable: bool = Field(
+        default=False,
+        title='结束后切回指定账号',
+        description='寻找协作整轮结束或异常退出时，尝试切回下面指定的账号，'
+        '确保调度器随后排队的其他任务都在该号上执行。开关关闭时行为与原来一致。',
+    )
+    end_switch_character: str = Field(
+        default='',
+        title='收尾切回的角色名',
+        description='要切回的角色名，需能在下方账号列表里找到（按「角色名 + 服务器」匹配，'
+        '自动复用该条目的邮箱与安卓/苹果信息）。留空则跳过收尾切号并打日志。',
+    )
+    end_switch_svr: str = Field(
+        default='',
+        title='收尾切回角色所在服务器',
+        description='同名角色出现在多个服务器时用来区分。留空则只按角色名匹配，命中第一个就切。',
+    )
     hide_fields = dynamic_hide('jade_push_state',
                                'normal_jade_invited', 'normal_jade_cycle',
                                'special_jade_invited', 'special_jade_cycle',

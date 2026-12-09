@@ -13,7 +13,11 @@ from module.exception import (
     RequestHumanTakeover, TaskEnd,
 )
 from tasks.Component.FriendLike.friend_like import FriendLike
-from tasks.Component.SwitchAccount.switch_account import SwitchAccount
+from tasks.Component.SwitchAccount.switch_account import (
+    SwitchAccount,
+    find_end_switch_account,
+    switch_to_end_account,
+)
 from tasks.EvoZone.config import Layer, KirinType
 from tasks.EvoZone.script_task import ScriptTask as EvoZoneScriptTask
 from tasks.GameUi.default_pages import random_click
@@ -96,67 +100,20 @@ class ScriptTask(
         """
         model = self.config.model.assist_battle
         optimize = model.optimize_config
-        if not optimize.end_switch_enable:
-            return False
-        character = (optimize.end_switch_character or '').strip()
-        svr = (optimize.end_switch_svr or '').strip()
-        if not character:
-            logger.warning(
-                'End switch is enabled but end_switch_character is empty, skip switching back'
-            )
-            return False
-        target = self._find_end_switch_account(model.account_list or [], character, svr)
-        if target is None:
-            logger.warning(
-                'End switch target %s-%s not found in assist_battle account list, stay in current account',
-                character,
-                svr or '(any)',
-            )
-            return False
-        logger.hr('Switch back to %s-%s' % (target.character, target.svr), 2)
-        try:
-            switched = SwitchAccount(self.config, self.device, target).switchAccount()
-        except Exception as e:
-            logger.warning(
-                'End switch back to %s-%s raised %s: %s; stay in current account',
-                target.character,
-                target.svr,
-                type(e).__name__,
-                e,
-            )
-            return False
-        if not switched:
-            logger.warning(
-                'End switch back to %s-%s failed, stay in current account',
-                target.character,
-                target.svr,
-            )
-            return False
-        logger.info('End switch back to %s-%s success', target.character, target.svr)
-        return True
+        return switch_to_end_account(
+            self.config,
+            self.device,
+            model.account_list or [],
+            enabled=optimize.end_switch_enable,
+            character=optimize.end_switch_character,
+            svr=optimize.end_switch_svr,
+            source_name='assist_battle',
+        )
 
     @staticmethod
     def _find_end_switch_account(accounts, character: str, svr: str):
-        """在账号列表里按「角色名 + 服务器」找完整账号信息, 找不到返回 None。
-
-        svr 为空时只比对角色名, 命中第一个即返回; 填了 svr 就要求两者都相同。
-        不复用 is_valid(): 收尾要切的号可能今天不跑协战(比如主号), 只要列表里有就行。
-        """
-        fuzzy = None
-        for account in accounts:
-            if account.character != character:
-                continue
-            if not svr:
-                if fuzzy is None:
-                    fuzzy = account
-                continue
-            if account.svr == svr:
-                return account
-        if fuzzy is not None:
-            logger.info(
-                'End switch matched %s by character only (svr not configured)', character
-            )
-        return fuzzy
+        """保留静态入口委托给共享账号匹配逻辑。"""
+        return find_end_switch_account(accounts, character, svr)
 
     def evozone_enabled(self, account=None) -> bool:
         """本号是否要打觉醒: 全局总开关 AND 该号自己的勾选

@@ -3,10 +3,10 @@ from datetime import datetime, timedelta
 from time import sleep
 
 from module.base.timer import Timer
-from module.exception import TaskEnd, RequestHumanTakeover
+from module.exception import GameNotRunningError, TaskEnd, RequestHumanTakeover
 from module.logger import logger
 from tasks.AssistBattle.assets import AssistBattleAssets
-from tasks.Component.SwitchAccount.switch_account import SwitchAccount
+from tasks.Component.SwitchAccount.switch_account import SwitchAccount, switch_to_end_account
 from tasks.FindJade import WantedQuestsEx
 from tasks.FindJade.assets import FindJadeAssets
 from tasks.FindJade.config import AccountInfo, FindJade
@@ -34,6 +34,9 @@ class ScriptTask(GameUi, FindJadeAssets, AssistBattleAssets):
         resumed = []  # 本时段此前已记录、本轮被跳过的号
         # 三类额度(普勾/现勾/粮协)各算各的: 哪类满了就在格子里跳过那一类,
         # 不邀请→不追踪→那一类的怪不会被打, 其它类照常。三类全满才整个跳过协作。
+        completed_normally = False
+        skip_end_switch = False
+        last_login_account = None
 
         try:
             for accountInfo in self.fade_conf.sup_account_list:
@@ -45,10 +48,12 @@ class ScriptTask(GameUi, FindJadeAssets, AssistBattleAssets):
                     if flag in self.JADE_HAS:
                         resumed.append((accountInfo, flag))
                     continue
+                last_login_account = None
                 suc = SwitchAccount(self.config, self.device, accountInfo).switchAccount()
                 if not suc:
                     logger.warning("switch to %s-%s Failed", accountInfo.character, accountInfo.svr)
                     continue
+                last_login_account = accountInfo
                 # 必须早于 WQ: WQ 会把协作任务做完, 做完之后就再也看不出原本有没有勾
                 flag = self.detect_jade()
                 # 逐号落盘: 后面 WQ 或进程出任何问题, 这个号的结果都还在配置文件里。
@@ -80,11 +85,16 @@ class ScriptTask(GameUi, FindJadeAssets, AssistBattleAssets):
                     self.fade_conf.update_account_login_history(accountInfo)
                     self.save_config()
                     continue
-                except RequestHumanTakeover as e:
+                except (RequestHumanTakeover, GameNotRunningError):
                     raise
                 except Exception as e:
+                    # 单号 WQ 出错只记日志继续下一号，不在这里提前把 FindJade.next_run 推迟 10 分钟，
+                    # 否则若后续触发崩溃 Restart，FindJade 会排到 WantedQuests 等任务后面。
                     logger.error(e)
-                    self.next_run("FindJade", success=False)
+            completed_normally = True
+        except (RequestHumanTakeover, GameNotRunningError):
+            skip_end_switch = True
+            raise
         finally:
             # 中断(人工接管 / 异常)也把已查到的结果推走; 重启后快照变了会补发完整的一份。
             # 推送本身出错不能盖掉原始异常。
@@ -92,8 +102,49 @@ class ScriptTask(GameUi, FindJadeAssets, AssistBattleAssets):
                 self.push_result(found, resumed)
             except Exception as e:
                 logger.error('push_result failed: %s', e)
+            if not skip_end_switch:
+                self.switch_back_to_end_account(
+                    current_account=last_login_account if completed_normally else None,
+                )
+            if not completed_normally:
+                self._ensure_pending_after_abort()
         self.next_run("FindJade", success=True)
         raise TaskEnd("FindJade")
+
+    def switch_back_to_end_account(self, current_account=None) -> bool:
+        """整轮结束或异常退出时切回指定账号；失败只打 warning 不盖掉原异常。"""
+        model = self.current_conf()
+        conf = model.find_jade_config
+        return switch_to_end_account(
+            self.config,
+            self.device,
+            model.sup_account_list or [],
+            enabled=conf.end_switch_enable,
+            character=conf.end_switch_character,
+            svr=conf.end_switch_svr,
+            source_name='find_jade',
+            skip_if_account=current_account,
+        )
+
+    def _ensure_pending_after_abort(self) -> None:
+        """异常中断后保证 FindJade 的 next_run 早于其它普通任务，避免 Restart 后由小号跑后续任务。"""
+        now = datetime.now().replace(microsecond=0)
+        earliest = now
+        for field_name in type(self.config.model).model_fields:
+            if field_name in ('restart', 'find_jade'):
+                continue
+            task_cfg = getattr(self.config.model, field_name, None)
+            scheduler = getattr(task_cfg, 'scheduler', None)
+            if scheduler is None or not getattr(scheduler, 'enable', False):
+                continue
+            next_run = getattr(scheduler, 'next_run', None)
+            if isinstance(next_run, datetime) and next_run < earliest:
+                earliest = next_run
+        target = min(now, earliest - timedelta(seconds=1))
+        conf = self.current_conf()
+        if conf.scheduler.next_run > target:
+            self.set_next_run('FindJade', target=target, server=False)
+            logger.info('FindJade 异常中断，恢复排期至 %s 以确保恢复后优先收尾切号', target)
 
     def all_quota_full(self) -> bool:
         """普勾/现勾/粮协三类额度是否全部用完

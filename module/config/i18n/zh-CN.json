@@ -94,5 +94,8 @@
   "shikigami_assembly": "式神集结",
   "shikigami_assembly_config": "式神集结配置",
   "handled_end_date": "已处理周期截止日（自动）",
-  "handled_end_date_help": "脚本自动维护，用于避免同一期插画周期下架前重复进入召唤集结。"
+  "handled_end_date_help": "脚本自动维护，用于避免同一期插画周期下架前重复进入召唤集结。",
+  "end_switch_enable": "结束后切回指定账号",
+  "end_switch_character": "收尾切回的角色名",
+  "end_switch_svr": "收尾切回角色所在服务器"
 }
