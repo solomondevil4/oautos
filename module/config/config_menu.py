@@ -59,6 +59,7 @@ class ConfigMenu:
             "EasySecret",
             "TongXinTeam",
             "ShikigamiAssembly",
+            "ScrollScore",
         ]
         # 阴阳寮
         self.menu["Guild"] = [

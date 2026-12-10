@@ -88,6 +88,7 @@ from tasks.LevelRush.config import LevelRush
 from tasks.EasySecret.config import EasySecret
 from tasks.TongXinTeam.config import TongXinTeam
 from tasks.ShikigamiAssembly.config import ShikigamiAssembly
+from tasks.ScrollScore.config import ScrollScore
 
 # ----------------------------------------------------------------------------------------------------------------------
 
@@ -172,6 +173,7 @@ class ConfigModel(ConfigBase):
     easy_secret: EasySecret = Field(default_factory=EasySecret)
     tong_xin_team: TongXinTeam = Field(default_factory=TongXinTeam)
     shikigami_assembly: ShikigamiAssembly = Field(default_factory=ShikigamiAssembly)
+    scroll_score: ScrollScore = Field(default_factory=ScrollScore)
 
     # 这些是每周任务
     true_orochi: TrueOrochi = Field(default_factory=TrueOrochi)

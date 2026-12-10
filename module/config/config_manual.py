@@ -25,6 +25,7 @@ class ConfigManual:
         > EasySecret
         > TongXinTeam
         > ShikigamiAssembly
+        > ScrollScore
         > AccountSwitch
         """
 
