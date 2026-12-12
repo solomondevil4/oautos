@@ -293,3 +293,4 @@ compact_log.txt
 /tasks/Chess/strategy/*.lock
 # 本地多开配置（每台机器不同，仅本机使用；上面已忽略的是单数 config/，别混）
 configs/
+/assets/DraftDuel/duel_share/
