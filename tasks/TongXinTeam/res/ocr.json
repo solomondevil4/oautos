@@ -1,0 +1,11 @@
+[
+  {
+    "itemName": "tx_layer",
+    "roiFront": "448,195,135,200",
+    "roiBack": "448,195,135,200",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "壹层",
+    "description": "难度浮层里的壹层文字"
+  }
+]

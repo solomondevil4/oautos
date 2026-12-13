@@ -1,0 +1,20 @@
+[
+  {
+    "itemName": "ql_group_name",
+    "roiFront": "505,237,102,337",
+    "roiBack": "505,237,102,337",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": ""
+  },
+  {
+    "itemName": "ql_preset_name",
+    "roiFront": "637,235,252,315",
+    "roiBack": "637,235,252,315",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "",
+    "description": ""
+  }
+]

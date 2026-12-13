@@ -1,0 +1,83 @@
+[
+  {
+    "itemName": "wt_collect",
+    "imageName": "collect_wt_collect.png",
+    "roiFront": "1170,606,78,83",
+    "roiBack": "1145,589,130,128",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "式神绘卷右下角的分享按钮"
+  },
+  {
+    "itemName": "wt_scroll_1",
+    "imageName": "collect_wt_scroll_1.png",
+    "roiFront": "1180,27,28,121",
+    "roiBack": "1159,12,65,152",
+    "method": "Template matching",
+    "threshold": 0.7,
+    "description": "百鬼夜行图"
+  },
+  {
+    "itemName": "wt_scroll_2",
+    "imageName": "collect_wt_scroll_2.png",
+    "roiFront": "1182,24,24,122",
+    "roiBack": "1163,12,63,155",
+    "method": "Template matching",
+    "threshold": 0.7,
+    "description": "百妖风物鉴"
+  },
+  {
+    "itemName": "wt_collect_wechat",
+    "imageName": "collect_wt_collect_wechat.png",
+    "roiFront": "391,617,64,73",
+    "roiBack": "367,602,101,103",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "微信分享"
+  },
+  {
+    "itemName": "wt_qr_code",
+    "imageName": "collect_wt_qr_code.png",
+    "roiFront": "473,161,336,96",
+    "roiBack": "404,112,483,168",
+    "method": "Template matching",
+    "threshold": 0.65,
+    "description": "二维码"
+  },
+  {
+    "itemName": "wt_collection_title",
+    "imageName": "collect_wt_collection_title.png",
+    "roiFront": "154,20,132,35",
+    "roiBack": "136,7,174,55",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "式神图鉴页标题"
+  },
+  {
+    "itemName": "wt_collection_scroll",
+    "imageName": "collect_wt_collection_scroll.png",
+    "roiFront": "1206,622,51,46",
+    "roiBack": "1177,606,102,83",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "式神图鉴右下角的式神绘卷按钮"
+  },
+  {
+    "itemName": "wt_collection_guide",
+    "imageName": "collect_wt_collection_guide.png",
+    "roiFront": "937,482,297,52",
+    "roiBack": "893,459,361,96",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "首次进入式神图鉴的地域迁移提示"
+  },
+  {
+    "itemName": "wt_collect_qr_code",
+    "imageName": "collect_wt_collect_qr_code.png",
+    "roiFront": "505,457,278,66",
+    "roiBack": "435,418,414,169",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "式神绘卷二维码弹窗的固定说明"
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "itemName": "ql_group_up",
+    "roiFront": "536,239,38,38",
+    "roiBack": "534,387,42,38",
+    "mode": "default",
+    "description": ""
+  },
+  {
+    "itemName": "ql_team_up",
+    "roiFront": "650,237,37,25",
+    "roiBack": "645,425,42,28",
+    "mode": "default",
+    "description": ""
+  }
+]

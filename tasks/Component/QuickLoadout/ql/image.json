@@ -1,0 +1,47 @@
+[
+  {
+    "itemName": "ql_up_team",
+    "imageName": "ql_ql_up_team.png",
+    "roiFront": "763,559,109,36",
+    "roiBack": "400,420,880,300",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": ""
+  },
+  {
+    "itemName": "ql_switch_soul_1",
+    "imageName": "ql_ql_switch_soul_1.png",
+    "roiFront": "966,240,23,24",
+    "roiBack": "961,236,33,34",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": ""
+  },
+  {
+    "itemName": "ql_switch_soul_2",
+    "imageName": "ql_ql_switch_soul_2.png",
+    "roiFront": "965,334,23,24",
+    "roiBack": "960,329,33,34",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": ""
+  },
+  {
+    "itemName": "ql_switch_soul_3",
+    "imageName": "ql_ql_switch_soul_3.png",
+    "roiFront": "965,430,23,24",
+    "roiBack": "960,425,33,34",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": ""
+  },
+  {
+    "itemName": "ql_switch_soul_4",
+    "imageName": "ql_ql_switch_soul_4.png",
+    "roiFront": "967,530,22,19",
+    "roiBack": "962,523,33,34",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": ""
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "itemName": "main_goto_sign_act",
+    "imageName": "ab_main_goto_sign_act.png",
+    "roiFront": "1189,374,32,32",
+    "roiBack": "1167,128,83,382",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "前往签到活动"
+  },
+  {
+    "itemName": "reward_exist",
+    "imageName": "ab_reward_exist.png",
+    "roiFront": "193,441,16,15",
+    "roiBack": "185,363,28,312",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "存在奖励标志"
+  },
+  {
+    "itemName": "reward_box",
+    "imageName": "ab_reward_box.png",
+    "roiFront": "296,450,68,69",
+    "roiBack": "260,338,973,261",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "领取奖励"
+  },
+  {
+    "itemName": "summon_over",
+    "imageName": "ab_summon_over.png",
+    "roiFront": "1187,635,55,40",
+    "roiBack": "1164,613,101,91",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "召唤动画结束"
+  },
+  {
+    "itemName": "check_sign_act",
+    "imageName": "ab_check_sign_act.png",
+    "roiFront": "929,294,28,29",
+    "roiBack": "908,264,75,80",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "签到活动界面标志"
+  },
+  {
+    "itemName": "cancel_download",
+    "imageName": "ab_cancel_download.png",
+    "roiFront": "461,428,58,34",
+    "roiBack": "409,400,166,88",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "取消下载动画"
+  }
+]

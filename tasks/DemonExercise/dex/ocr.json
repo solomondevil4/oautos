@@ -1,0 +1,11 @@
+[
+  {
+    "itemName": "dex_remain_count",
+    "roiFront": "1191,666,67,35",
+    "roiBack": "1191,666,67,35",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "剩余次数"
+  }
+]

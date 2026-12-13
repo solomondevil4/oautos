@@ -1,0 +1,103 @@
+name: Sync to Gitee
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # 兜底：某次 push 在跨境链路上全失败时，最多 30 分钟后自动补齐
+    - cron: '*/30 * * * *'
+
+# 连续 push 时排队而不是取消：cancel-in-progress: true 会把每个卡住的 run
+# 都顶掉，导致没有任何一次完整跑完、Gitee 长期停在旧 SHA。
+concurrency:
+  group: sync-gitee
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      # 只拉 heads/tags：Gitee 禁止写 refs/pull/* 隐藏引用
+      - name: Fetch branches and tags from GitHub
+        run: |
+          git init mirror
+          cd mirror
+          git remote add origin https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          git config remote.origin.fetch '+refs/heads/*:refs/heads/*'
+          git config --add remote.origin.fetch '+refs/tags/*:refs/tags/*'
+          git fetch --prune origin
+      # --mirror 自带强制更新，amend / 改写历史 / force push 都能覆盖。
+      # 实测 GitHub Actions(境外) -> Gitee 的 push POST 会静默无响应，
+      # 关键对策是 HTTP/1.1 + 低速自动断线 + 短超时，而不是干等 5 分钟重试。
+      - name: Push to Gitee
+        env:
+          GITEE_USER: ${{ secrets.GITEE_USER }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_SSH_KEY: ${{ secrets.GITEE_SSH_KEY }}
+        run: |
+          cd mirror
+          if [ -n "${GITEE_SSH_KEY:-}" ]; then
+            mkdir -p ~/.ssh
+            chmod 700 ~/.ssh
+            printf '%s\n' "$GITEE_SSH_KEY" > ~/.ssh/gitee_sync
+            chmod 600 ~/.ssh/gitee_sync
+            export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/gitee_sync -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o ConnectTimeout=20"
+            GITEE_URL="git@gitee.com:Hurry20/OnmyojiAutoScript.git"
+            echo "=== 使用 SSH 协议同步至 Gitee ==="
+          else
+            GITEE_URL="https://${GITEE_USER}:${GITEE_TOKEN}@gitee.com/Hurry20/OnmyojiAutoScript.git"
+            echo "=== 未配置 GITEE_SSH_KEY，回退 HTTPS 协议同步 ==="
+          fi
+
+          # 幂等：两边 refs 一致就跳过，不做无谓的跨境 push。
+          # 任一侧查询失败(空文件)都不跳过，避免假同步。
+          timeout 30 git ls-remote --heads --tags "$GITEE_URL" | sort > /tmp/gitee_refs || true
+          timeout 30 git ls-remote --heads --tags origin | sort > /tmp/github_refs || true
+          if [ -s /tmp/gitee_refs ] && [ -s /tmp/github_refs ] \
+              && cmp -s /tmp/gitee_refs /tmp/github_refs; then
+            echo "=== Gitee 已与 GitHub 一致，跳过推送 ==="
+            exit 0
+          fi
+          ok=0
+          server_denied=0
+          for i in 1 2 3 4; do
+            echo "=== push attempt $i/4 ==="
+            err_file=$(mktemp)
+            if timeout 1200 git -c http.version=HTTP/1.1 \
+                -c http.postBuffer=524288000 \
+                -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 \
+                push --progress --mirror "$GITEE_URL" 2> >(tee "$err_file" >&2); then
+              ok=1
+              echo "=== push succeeded on attempt $i ==="
+              rm -f "$err_file"
+              break
+            fi
+            rc=$?
+            err=$(cat "$err_file")
+            rm -f "$err_file"
+            if [ "$rc" -eq 124 ]; then
+              echo "attempt $i: push 超时，按网络错误处理"
+              err="timeout: push hung (treated as network error)"
+            else
+              echo "$err"
+            fi
+            # 服务端拒绝类：重试无用，立即失败
+            if echo "$err" | grep -qiE 'pre-receive hook|not allowed to force|protected branch|denied to|does not appear to be a git repository|Authentication failed'; then
+              server_denied=1
+              echo "::error::Gitee 服务端拒绝了推送。请检查分支保护与令牌权限。"
+              break
+            fi
+            if [ "$i" -lt 4 ]; then
+              sleep=$((i * 10))
+              echo "=== attempt $i failed (network), retrying in ${sleep}s ==="
+              sleep "$sleep"
+            fi
+          done
+          if [ "$ok" -ne 1 ]; then
+            if [ "$server_denied" -eq 1 ]; then
+              echo "::error::推送被 Gitee 服务端拒绝，未完成同步。"
+            else
+              echo "::error::4 次推送全部失败（网络类错误）。30 分钟内的定时同步会自动补推。"
+            fi
+            exit 1
+          fi

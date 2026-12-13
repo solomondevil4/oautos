@@ -1,0 +1,229 @@
+name: Gitee Key Expiry
+
+# 每天自动停用过了有效期的部署公钥（只动标题以 oas- 开头的记录）。
+# 标题约定： oas-<buyer>-<YYYYMMDD>-<device>
+#           oas-<buyer>-PERM-<device>      <- 永久档位，永不停用
+#
+# 需要仓库 secret： GITEE_KEY_TOKEN
+#   必须是「账户级私人令牌」，勾 projects + keys。
+#   「仓库级私人令牌」的权限列表里没有 keys，会 401/403。
+#   为避免影响推代码用的 GITEE_TOKEN，这里用独立 secret 做隔离。
+#   若没配 GITEE_KEY_TOKEN，会回退到 GITEE_TOKEN 并给出警告（可能权限不足）。
+
+on:
+  schedule:
+    - cron: '0 19 * * *'   # UTC 19:00 = 北京时间 03:00
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只打印不停用'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    env:
+      OWNER: Hurry20
+      REPO: OnmyojiAutoScript
+      # 优先用专管公钥的 secret；没有就回退到老的（并警告）
+      TOKEN: ${{ secrets.GITEE_KEY_TOKEN || secrets.GITEE_TOKEN }}
+      HAS_KEY_TOKEN: ${{ secrets.GITEE_KEY_TOKEN != '' }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+      # 境外 runner -> gitee.com 会被 RST（实测 curl 35 Recv failure），
+      # 必须 HTTP/1.1 + 自动重试，否则一次抖动就让整个到期任务失败。
+      # --retry-all-errors 兜住"连接重置"这类默认不重试的错误。
+      CURL_OPTS: '--http1.1 --connect-timeout 10 --max-time 60 --retry 6 --retry-delay 5 --retry-all-errors -sS'
+    steps:
+      - name: Check secret
+        shell: bash
+        run: |
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::error::两个 secret 都没有：请添加 GITEE_KEY_TOKEN（账户级私人令牌，勾 projects + keys）"
+            exit 1
+          fi
+          if [ "${HAS_KEY_TOKEN}" != "true" ]; then
+            echo "::warning::没有 GITEE_KEY_TOKEN，正在回退使用 GITEE_TOKEN。"
+            echo "::warning::GITEE_TOKEN 是推代码用的，很可能没有 keys 权限，下一步若 401/403 就是这个原因。"
+            echo "::warning::建议新建账户级令牌（勾 projects + keys），存成 GITEE_KEY_TOKEN。"
+          else
+            echo "使用 GITEE_KEY_TOKEN（专管公钥）"
+          fi
+          echo "dry_run=${DRY_RUN:-no}"
+          echo "target=$OWNER/$REPO"
+
+      - name: Preflight token check
+        shell: bash
+        run: |
+          set -uo pipefail
+          api="https://gitee.com/api/v5/repos/$OWNER/$REPO/keys"
+          tmp=$(mktemp)
+
+          # curl 失败时 -w 自己会输出 000，不能再 `|| echo 000`（会变成 000000）
+          code=$(curl $CURL_OPTS -o "$tmp" -w '%{http_code}' -G "$api" \
+            --data-urlencode "access_token=$TOKEN" \
+            --data-urlencode "per_page=1" 2>/dev/null) || true
+          [ -n "$code" ] || code="000"
+
+          echo "GET $api -> HTTP $code"
+          body=$(head -c 400 "$tmp" 2>/dev/null || true)
+          rm -f "$tmp"
+
+          case "$code" in
+            200)
+              echo "::notice::令牌可用，可以读取部署公钥"
+              ;;
+            401)
+              echo "::error::令牌无效（401）。Gitee 回应：$body"
+              echo "::error::常见原因：令牌被重置/过期；或用了「仓库级」令牌（它没有 keys 权限项）。请改用账户级 + projects + keys。"
+              exit 1
+              ;;
+            403)
+              echo "::error::令牌权限不足（403）。Gitee 回应：$body"
+              echo "::error::请确认令牌是「账户级」并勾了 keys（查看、部署、删除你的公钥）。"
+              exit 1
+              ;;
+            404)
+              echo "::error::仓库不存在或无权访问（404）。检查 owner/repo 名称，以及令牌是否有该仓库权限。"
+              exit 1
+              ;;
+            000)
+              echo "::warning::网络请求失败（已按 CURL_OPTS 重试 6 次）。这是境外 runner 到 gitee.com 的链路问题，与令牌无关。"
+              echo "::warning::不清空后续步骤，下面仍会尝试执行（届时若仍失败，等下一次定时重跑即可）。"
+              ;;
+            *)
+              echo "::error::预检失败，HTTP $code：$body"
+              exit 1
+              ;;
+          esac
+
+      - name: Disable expired deploy keys
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          # jq 是解析 JSON 的关键。缺了就直接退出，否则下面的循环会空转。
+          if ! command -v jq >/dev/null 2>&1; then
+            echo "::error::环境里没有 jq，无法解析 Gitee 回应。"
+            exit 1
+          fi
+
+          today=$(date -u +%Y%m%d)
+          echo "today=$today  dry_run=${DRY_RUN:-no}"
+
+          api="https://gitee.com/api/v5/repos/$OWNER/$REPO/keys"
+          tmp=$(mktemp)
+          page=1
+          expired=0
+          kept=0
+          skipped=0
+          failed=0
+          max_pages=50          # 保险丝：防止任何意外导致无限翻页
+
+          while :; do
+            if [ "$page" -gt "$max_pages" ]; then
+              echo "::error::翻页超过 $max_pages 页仍未结束，疑似接口异常，中止以免误操作。"
+              exit 1
+            fi
+
+            code=$(curl $CURL_OPTS -o "$tmp" -w '%{http_code}' -G "$api" \
+              --data-urlencode "access_token=$TOKEN" \
+              --data-urlencode "page=$page" \
+              --data-urlencode "per_page=100" 2>/dev/null) || true
+            [ -n "$code" ] || code="000"
+
+            if [ "$code" != "200" ]; then
+              echo "::error::读取第 $page 页失败，HTTP $code：$(head -c 300 "$tmp" 2>/dev/null || true)"
+              exit 1
+            fi
+
+            # 解析失败必须中止，不能让 n 变成空值继续循环
+            n=$(jq 'length' "$tmp" 2>/dev/null) || {
+              echo "::error::第 $page 页 JSON 解析失败：$(head -c 300 "$tmp")"
+              exit 1
+            }
+            case "$n" in
+              ''|*[!0-9]*)
+                echo "::error::第 $page 页返回的条数不是数字（n=$n）"
+                exit 1 ;;
+            esac
+
+            [ "$n" -eq 0 ] && break
+
+            # 用进程替换读，保证计数落在当前 shell（管道会开子 shell）
+            while IFS=$'\t' read -r id title; do
+              case "$title" in
+                oas-*) ;;
+                *) skipped=$((skipped + 1)); continue ;;   # 不是本系统管的钥匙
+              esac
+
+              # oas-buyer-20261123-dev -> 第 3 段是到期日
+              exp=$(cut -d- -f3 <<<"$title")
+              if [ "$exp" = "PERM" ]; then
+                kept=$((kept + 1))
+                echo "skip(永久) id=$id  $title"
+                continue
+              fi
+              case "$exp" in
+                ''|*[!0-9]*)
+                  echo "skip(标题无日期) id=$id  $title"
+                  skipped=$((skipped + 1))
+                  continue ;;
+              esac
+              if [ "${#exp}" -ne 8 ]; then
+                echo "skip(日期段非 8 位) id=$id  $title"
+                skipped=$((skipped + 1))
+                continue
+              fi
+
+              if [ "$exp" -le "$today" ]; then
+                if [ -n "${DRY_RUN:-}" ]; then
+                  echo "[DRY] would disable id=$id  $title  (到期 $exp)"
+                else
+                  dcode=$(curl $CURL_OPTS -o "$tmp" -w '%{http_code}' -X DELETE \
+                    "$api/enable/$id?access_token=$TOKEN" 2>/dev/null) || true
+                  [ -n "$dcode" ] || dcode="000"
+                  if [ "$dcode" = "200" ] || [ "$dcode" = "204" ]; then
+                    echo "[OK] disabled id=$id  $title  (到期 $exp, HTTP $dcode)"
+                  else
+                    echo "::error::停用 id=$id 失败，HTTP $dcode：$(head -c 300 "$tmp")"
+                    failed=$((failed + 1))
+                    continue
+                  fi
+                fi
+                expired=$((expired + 1))
+              else
+                kept=$((kept + 1))
+              fi
+            done < <(jq -r '.[] | [.id, .title] | @tsv' "$tmp")
+
+            [ "$n" -lt 100 ] && break
+            page=$((page + 1))
+          done
+
+          rm -f "$tmp"
+
+          echo "--------"
+          echo "到期并处理: $expired"
+          echo "仍然有效  : $kept"
+          echo "跳过(非本系统/标题异常): $skipped"
+          echo "停用失败  : $failed"
+          if [ "$failed" -gt 0 ]; then
+            echo "::error::有 $failed 把钥匙停用失败，请按上面日志排查"
+            exit 1
+          fi
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Gitee 部署公钥到期检查"
+            echo ""
+            echo "- 仓库：\`$OWNER/$REPO\`"
+            echo "- 模式：$([ -n "${DRY_RUN:-}" ] && echo '仅预览（未停用）' || echo '实际停用')"
+            echo "- 使用 secret：$([ "${HAS_KEY_TOKEN}" = "true" ] && echo 'GITEE_KEY_TOKEN' || echo 'GITEE_TOKEN（回退，建议改专用 secret）')"
+          } >> "$GITHUB_STEP_SUMMARY"

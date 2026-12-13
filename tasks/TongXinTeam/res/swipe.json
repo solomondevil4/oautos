@@ -1,0 +1,9 @@
+[
+  {
+    "itemName": "tx_layer_down",
+    "roiFront": "465,209,32,32",
+    "roiBack": "465,418,32,32",
+    "mode": "default",
+    "description": "难度浮层 手指向下拖动把列表拖回最上面"
+  }
+]

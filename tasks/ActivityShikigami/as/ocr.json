@@ -1,0 +1,83 @@
+[
+  {
+    "itemName": "fire",
+    "roiFront": "962,529,308,171",
+    "roiBack": "964,530,309,171",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "挑战",
+    "description": "挑战"
+  },
+  {
+    "itemName": "remain_ap",
+    "roiFront": "751,16,105,29",
+    "roiBack": "751,16,105,29",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "体力的数量检测"
+  },
+  {
+    "itemName": "remain_pass",
+    "roiFront": "1143,15,88,31",
+    "roiBack": "1143,15,88,31",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "活动体力的剩余检测"
+  },
+  {
+    "itemName": "remain_buy",
+    "roiFront": "808,531,39,42",
+    "roiBack": "808,531,39,42",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "还有多少次购买体力的机会"
+  },
+  {
+    "itemName": "remain_pass2",
+    "roiFront": "750,17,88,29",
+    "roiBack": "750,17,88,29",
+    "mode": "Digit",
+    "method": "Default",
+    "keyword": "",
+    "description": "活动票数（没有百分比）"
+  },
+  {
+    "itemName": "remain_boss",
+    "roiFront": "1169,668,91,31",
+    "roiBack": "1169,668,91,31",
+    "mode": "DigitCounter",
+    "method": "Default",
+    "keyword": "",
+    "description": "boss剩余攻击次数"
+  },
+  {
+    "itemName": "remain_ap100",
+    "roiFront": "1114,20,112,39",
+    "roiBack": "1108,5,131,62",
+    "mode": "Digit",
+    "method": "Default",
+    "keyword": "",
+    "description": "100体活动门票检测"
+  },
+  {
+    "itemName": "enter_ap100",
+    "roiFront": "67,99,100,359",
+    "roiBack": "67,99,100,359",
+    "mode": "Full",
+    "method": "Default",
+    "keyword": "刹那试炼",
+    "description": "进入100体活动标识"
+  },
+  {
+    "itemName": "boss_damage",
+    "roiFront": "75,110,270,50",
+    "roiBack": "75,110,270,50",
+    "mode": "Digit",
+    "method": "CF_HSV(0980B4,1ED2FF)",
+    "keyword": "",
+    "description": "首领战累计伤害"
+  }
+]

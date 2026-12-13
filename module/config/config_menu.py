@@ -59,6 +59,7 @@ class ConfigMenu:
             "EasySecret",
             "TongXinTeam",
             "ShikigamiAssembly",
+            "PrayerGift",
             "ScrollScore",
         ]
         # 阴阳寮

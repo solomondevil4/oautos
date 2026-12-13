@@ -1,0 +1,29 @@
+[
+  {
+    "itemName": "frog_boss_enter",
+    "imageName": "fb_frog_boss_enter.png",
+    "roiFront": "1187,215,38,30",
+    "roiBack": "1169,201,76,322",
+    "method": "Template matching",
+    "threshold": 0.7,
+    "description": "description"
+  },
+  {
+    "itemName": "frog_boss_rest",
+    "imageName": "fb_frog_boss_rest.png",
+    "roiFront": "510,274,169,64",
+    "roiBack": "492,260,220,113",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "休息中"
+  },
+  {
+    "itemName": "frog_check",
+    "imageName": "fb_frog_check.png",
+    "roiFront": "664,31,148,65",
+    "roiBack": "551,4,371,145",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "竞猜主页面"
+  }
+]

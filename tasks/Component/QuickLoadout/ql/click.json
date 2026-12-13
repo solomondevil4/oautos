@@ -1,0 +1,68 @@
+[
+  {
+    "itemName": "ql_group_1",
+    "roiFront": "505,237,101,36",
+    "roiBack": "0,0,101,101",
+    "description": ""
+  },
+  {
+    "itemName": "ql_group_2",
+    "roiFront": "506,288,99,38",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_group_3",
+    "roiFront": "506,338,99,38",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_group_4",
+    "roiFront": "506,388,99,38",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_group_5",
+    "roiFront": "506,438,99,38",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_group_6",
+    "roiFront": "506,488,99,38",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_group_7",
+    "roiFront": "506,538,99,38",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_team_1",
+    "roiFront": "637,235,252,30",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_team_2",
+    "roiFront": "637,330,252,30",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_team_3",
+    "roiFront": "637,425,252,30",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  },
+  {
+    "itemName": "ql_team_4",
+    "roiFront": "637,520,252,30",
+    "roiBack": "0,0,100,100",
+    "description": ""
+  }
+]

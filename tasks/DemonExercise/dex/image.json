@@ -1,0 +1,65 @@
+[
+  {
+    "itemName": "main_goto_demon_exercise",
+    "imageName": "dex_main_goto_demon_exercise.png",
+    "roiFront": "1187,457,40,26",
+    "roiBack": "1170,114,76,404",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "庭院前往逢魔演武主界面"
+  },
+  {
+    "itemName": "dex_to_battle",
+    "imageName": "dex_dex_to_battle.png",
+    "roiFront": "291,284,39,32",
+    "roiBack": "193,106,236,306",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "主界面前往演武挑战"
+  },
+  {
+    "itemName": "dex_to_delegation",
+    "imageName": "dex_dex_to_delegation.png",
+    "roiFront": "1060,420,39,32",
+    "roiBack": "970,230,236,306",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "主界面前往演武委派"
+  },
+  {
+    "itemName": "dex_fire",
+    "imageName": "dex_dex_fire.png",
+    "roiFront": "1135,594,86,45",
+    "roiBack": "1100,557,155,111",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "演武挑战战斗按钮"
+  },
+  {
+    "itemName": "dex_unlock",
+    "imageName": "dex_dex_unlock.png",
+    "roiFront": "735,651,20,16",
+    "roiBack": "697,627,229,75",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "解锁状态"
+  },
+  {
+    "itemName": "dex_lock",
+    "imageName": "dex_dex_lock.png",
+    "roiFront": "735,651,20,16",
+    "roiBack": "697,627,229,75",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "锁定状态"
+  },
+  {
+    "itemName": "dex_delegation",
+    "imageName": "dex_dex_delegation.png",
+    "roiFront": "1015,164,31,34",
+    "roiBack": "973,122,114,125",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "演武委派标记"
+  }
+]

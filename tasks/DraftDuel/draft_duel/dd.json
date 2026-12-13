@@ -1,0 +1,20 @@
+[
+  {
+    "itemName": "recommend_role",
+    "imageName": "draft_duel_recommend_role.png",
+    "roiFront": "590,492,116,39",
+    "roiBack": "131,483,1048,54",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "队友推荐式神"
+  },
+  {
+    "itemName": "mark",
+    "imageName": "draft_duel_mark.png",
+    "roiFront": "300,510,34,30",
+    "roiBack": "179,464,729,143",
+    "method": "Template matching",
+    "threshold": 0.6,
+    "description": "当前上卡式神标记"
+  }
+]

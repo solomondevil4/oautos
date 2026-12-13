@@ -1,0 +1,9 @@
+[
+  {
+    "itemName": "swip_fold_down",
+    "roiFront": "38,341,30,30",
+    "roiBack": "180,156,30,30",
+    "mode": "default",
+    "description": "折叠栏向下滑动，有种树活动时需要"
+  }
+]

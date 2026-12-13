@@ -1,0 +1,101 @@
+[
+  {
+    "itemName": "page_tx_team_goto_page_yc",
+    "imageName": "res_page_tx_team_goto_page_yc.png",
+    "roiFront": "929,266,41,39",
+    "roiBack": "929,266,41,39",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "同心队页面队伍行里的预存入口"
+  },
+  {
+    "itemName": "page_yc",
+    "imageName": "res_page_yc.png",
+    "roiFront": "106,14,112,51",
+    "roiBack": "106,14,112,51",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "预存页面标题"
+  },
+  {
+    "itemName": "once_yc",
+    "imageName": "res_once_yc.png",
+    "roiFront": "1205,512,23,66",
+    "roiBack": "1205,512,23,66",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "预存页右下角的一键预存"
+  },
+  {
+    "itemName": "tx_team_jj",
+    "imageName": "res_tx_team_jj.png",
+    "roiFront": "1107,628,59,54",
+    "roiBack": "1107,628,59,54",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "同心队页面右下角的集结按钮"
+  },
+  {
+    "itemName": "select_jijie",
+    "imageName": "res_select_jijie.png",
+    "roiFront": "556,114,167,40",
+    "roiBack": "556,114,167,40",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "选择集结口号弹窗标题"
+  },
+  {
+    "itemName": "yuhun_jijie",
+    "imageName": "res_yuhun_jijie.png",
+    "roiFront": "527,323,212,37",
+    "roiBack": "515,310,380,60",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "选择集结口号弹窗里的御魂副本集结按钮"
+  },
+  {
+    "itemName": "member_check",
+    "imageName": "res_member_check.png",
+    "roiFront": "648,251,24,24",
+    "roiBack": "470,180,360,130",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "队员头像右下角的已选勾选标记"
+  },
+  {
+    "itemName": "layer_top",
+    "imageName": "res_layer_top.png",
+    "roiFront": "491,250,31,32",
+    "roiBack": "488,177,41,379",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "难度浮层标志"
+  },
+  {
+    "itemName": "tx_quit_x",
+    "imageName": "res_tx_quit_x.png",
+    "roiFront": "823,27,54,54",
+    "roiBack": "808,14,92,82",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "庭院顶部同心队集结状态横幅的关闭按钮"
+  },
+  {
+    "itemName": "member_uncheck",
+    "imageName": "res_member_uncheck.png",
+    "roiFront": "698,253,18,18",
+    "roiBack": "471,174,360,130",
+    "method": "Template matching",
+    "threshold": 0.7,
+    "description": "队员头像右下角的未选勾选标记"
+  },
+  {
+    "itemName": "dungeon_jue_ye_huo",
+    "imageName": "res_dungeon_jue_ye_huo.png",
+    "roiFront": "242,357,91,35",
+    "roiBack": "217,120,147,494",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "觉醒业火轮"
+  }
+]

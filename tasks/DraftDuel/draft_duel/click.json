@@ -1,0 +1,92 @@
+[
+  {
+    "itemName": "choose_1",
+    "roiFront": "372,635,59,53",
+    "roiBack": "372,635,59,53",
+    "description": "选择1号式神"
+  },
+  {
+    "itemName": "choose_2",
+    "roiFront": "744,632,59,53",
+    "roiBack": "744,632,59,53",
+    "description": "选择2号式神"
+  },
+  {
+    "itemName": "choose_3",
+    "roiFront": "1117,634,59,53",
+    "roiBack": "1117,634,59,53",
+    "description": "选择3号式神"
+  },
+  {
+    "itemName": "panel_toggle_1",
+    "roiFront": "360,542,28,28",
+    "roiBack": "360,542,28,28",
+    "description": "选卡页1号卡放大镜（展开三卡面板）"
+  },
+  {
+    "itemName": "panel_toggle_2",
+    "roiFront": "734,542,28,28",
+    "roiBack": "734,542,28,28",
+    "description": "选卡页2号卡放大镜（展开三卡面板）"
+  },
+  {
+    "itemName": "panel_toggle_3",
+    "roiFront": "1107,541,28,28",
+    "roiBack": "1107,541,28,28",
+    "description": "选卡页3号卡放大镜（展开三卡面板）"
+  },
+  {
+    "itemName": "field_confirm",
+    "roiFront": "1170,635,60,50",
+    "roiBack": "1170,635,60,50",
+    "description": "上阵确定按钮"
+  },
+  {
+    "itemName": "mine_tab",
+    "roiFront": "1103,664,28,25",
+    "roiBack": "1103,664,28,25",
+    "description": "阵容详情-我的"
+  },
+  {
+    "itemName": "detail_close",
+    "roiFront": "1170,93,60,60",
+    "roiBack": "1170,93,60,60",
+    "description": "关闭阵容详情"
+  },
+  {
+    "itemName": "detail_card_1",
+    "roiFront": "481,30,40,32",
+    "roiBack": "481,30,40,32",
+    "description": "顶部第1个卡面（打开阵容详情）"
+  },
+  {
+    "itemName": "detail_card_2",
+    "roiFront": "568,30,40,32",
+    "roiBack": "568,30,40,32",
+    "description": "顶部第2个卡面（打开阵容详情）"
+  },
+  {
+    "itemName": "detail_card_3",
+    "roiFront": "653,30,40,32",
+    "roiBack": "653,30,40,32",
+    "description": "顶部第3个卡面（打开阵容详情）"
+  },
+  {
+    "itemName": "detail_card_4",
+    "roiFront": "739,30,40,32",
+    "roiBack": "739,30,40,32",
+    "description": "顶部第4个卡面（打开阵容详情）"
+  },
+  {
+    "itemName": "detail_card_5",
+    "roiFront": "824,30,40,32",
+    "roiBack": "824,30,40,32",
+    "description": "顶部第5个卡面（打开阵容详情）"
+  },
+  {
+    "itemName": "continue",
+    "roiFront": "600,640,80,50",
+    "roiBack": "600,640,80,50",
+    "description": "结算页点击屏幕继续"
+  }
+]
