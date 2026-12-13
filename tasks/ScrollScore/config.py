@@ -107,6 +107,21 @@ class ScrollScoreConfig(ConfigBase):
         title='启用达标推送',
         description='关注卷达到设定百分比时调用 OAS 全局消息推送（邮箱/企微等）发送进度及前20/前100分数线。',
     )
+    trigger_configs: str = Field(
+        default='',
+        title='达标联动配置名（可选）',
+        description='scroll_score_trigger_configs_help',
+    )
+    trigger_sync_scroll_number: bool = Field(
+        default=True,
+        title='达标后自动切换目标配置的捐献分卷',
+        description='scroll_score_trigger_sync_scroll_help',
+    )
+    trigger_force_preempt: bool = Field(
+        default=True,
+        title='联动触发时强行挤占当前任务',
+        description='scroll_score_trigger_force_preempt_help',
+    )
     scroll_score_usage: MultiLine = Field(
         default='',
         title='使用说明（详细教程）',
@@ -129,6 +144,7 @@ class ScrollScoreConfig(ConfigBase):
         description='脚本维护：授权失效提醒日期',
     )
     hide_fields = dynamic_hide(
+        'trigger_sync_scroll_number',
         'notified_state',
         'completed_issue_key',
         'last_result_summary',

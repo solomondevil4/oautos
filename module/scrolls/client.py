@@ -166,8 +166,27 @@ def now_string():
     return datetime.now(timezone(timedelta(hours=8))).isoformat(timespec='seconds')
 
 
+def _extract_self_score(self_info, painting_id):
+    """Extract personal donated score for one scroll from live-memory self_info if present."""
+    if not isinstance(self_info, dict):
+        return None
+    pid_str = str(painting_id)
+    entry = self_info.get(pid_str)
+    if entry is None and pid_str.isdigit():
+        entry = self_info.get(int(pid_str))
+    if entry is None:
+        return 0
+    val = entry.get('score', entry.get('donation')) if isinstance(entry, dict) else entry
+    if val is None:
+        return 0
+    if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val) or val < 0:
+        return None
+    return int(val) if val == int(val) else float(val)
+
+
 def progress_rows(progress, activity=None):
     info = progress.get('server_info')
+    self_info = progress.get('self_info')
     total = progress.get('total_score')
     if not isinstance(info, dict) or not isinstance(total, (int, float)) or not math.isfinite(total) or total <= 0:
         raise ValueError('绘卷进度响应不完整')
@@ -184,6 +203,7 @@ def progress_rows(progress, activity=None):
             raise ValueError('绘卷积分格式无效')
         rows.append({
             'scroll': ordinal, 'painting_id': str(painting_id), 'score': score,
+            'self_score': _extract_self_score(self_info, painting_id),
             'percent': min(score / total * 100, 100),
             'rank_20_score': None, 'rank_100_score': None, 'rankings': [],
         })

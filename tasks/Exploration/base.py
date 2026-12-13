@@ -90,6 +90,9 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
         # 只提前 user_status（rotation_is_leader 要用），wait_start_time 仍留在原来
         # 的位置重置，保证不启用轮换时队友等待超时的计时起点和改动前一致。
         self.user_status = self._config.exploration_config.user_status
+        self._scroll_preempt = False
+        self._scroll_preempt_timer = Timer(4).start()
+        self.config.start_watching()
         self.rotation_prepare()
         if self._rotation_abort or self._rotation_boot_switch:
             return
@@ -159,6 +162,32 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
             # 就在这里分流：队长票够直接去打突破，小号票再多也只回庭院等组队。
             # 这段可能 raise TaskEnd（队长去打突破），所以必须排在切号/排期之前。
             self.rotation_raid_on_leave()
+        if getattr(self, '_scroll_preempt', False):
+            if self.user_status != UserStatus.ALONE or self.rotation_enabled():
+                self.rotation_leave_team()
+            else:
+                self.goto_page(pages.page_exploration)
+            con = self._config.exploration_config
+            if con.buff_gold_50_click or con.buff_gold_100_click or con.buff_exp_50_click or con.buff_exp_100_click:
+                self.goto_page(pages.page_main)
+                self.open_buff()
+                self.gold_50(is_open=False)
+                self.gold_100(is_open=False)
+                self.exp_50(is_open=False)
+                self.exp_100(is_open=False)
+                self.close_buff()
+            ms = getattr(self.config.model, 'memory_scrolls', None)
+            if ms is not None:
+                ms.memory_scrolls_config.resume_exploration_once = True
+                ms.memory_scrolls_config.preempt_pending = True
+                ms.memory_scrolls_config.preempted_task = 'Exploration'
+                self.config.save()
+            back = datetime.now().replace(microsecond=0) + timedelta(minutes=3)
+            logger.info(
+                f'Exploration: 安全让路给绘卷任务，探索延后至 {back.strftime("%H:%M:%S")}（绘卷处理完将提前恢复）'
+            )
+            self.set_next_run(task='Exploration', success=True, finish=False, server=False, target=back)
+            raise TaskEnd
         self.goto_page(pages.page_exploration)
         con = self._config.exploration_config
         if con.buff_gold_50_click or con.buff_gold_100_click or con.buff_exp_50_click or con.buff_exp_100_click:
@@ -1276,7 +1305,44 @@ class BaseExploration(GameUi, GeneralBattle, GeneralRoom, GeneralInvite, Replace
             elif datetime.now() - self.wait_start_time >= self._config.invite_config.wait_time_v:
                 logger.info('Member wait time out, exit')
                 return True
+        if self._check_memory_scrolls_preempt(current_page):
+            return True
         self.activate_realm_raid(self._config.scrolls, self._config.exploration_config, current_page)
+        return False
+
+    def _check_memory_scrolls_preempt(self, current_page: pages.Page | None) -> bool:
+        """非战斗页检测外部唤醒的 MemoryScrolls（绘卷）并安全让路插队。"""
+        if current_page in (
+            pages.page_battle,
+            pages.page_battle_prepare,
+            pages.page_battle_result,
+            pages.page_reward,
+        ):
+            return False
+        timer = getattr(self, '_scroll_preempt_timer', None)
+        if timer is None:
+            timer = Timer(4).start()
+            self._scroll_preempt_timer = timer
+        if timer.reached():
+            timer.reset()
+            try:
+                if self.config.should_reload():
+                    running_task = str(getattr(self.config.model, 'running_task', '') or '')
+                    coop = getattr(self.config, 'cooperation_runtime', None)
+                    self.config.reload()
+                    self.config.start_watching()
+                    if running_task:
+                        self.config.model.running_task = running_task
+                    if coop is not None:
+                        self.config.cooperation_runtime = coop
+            except Exception as exc:
+                logger.warning(f'Exploration: 配置文件热重载检测失败: {exc}')
+        ms = getattr(self.config.model, 'memory_scrolls', None)
+        ms_sched = getattr(ms, 'scheduler', None) if ms is not None else None
+        if ms_sched is not None and ms_sched.enable and ms_sched.next_run <= datetime.now():
+            logger.info('Exploration: 检测到绘卷任务已唤醒到期，打完当前回合安全让路插队')
+            self._scroll_preempt = True
+            return True
         return False
 
     def fire(self, button) -> bool:

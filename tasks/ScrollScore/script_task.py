@@ -1,12 +1,93 @@
 # This Python file uses the following encoding: utf-8
 import json
+import re
 from datetime import datetime, timedelta
 
+from filelock import FileLock
+
+from module.config.atomicwrites import atomic_write
 from module.exception import TaskEnd
 from module.logger import logger
 from module.scrolls.activity import current_activity
 from module.scrolls.service import ScrollError, query_for_task
+from module.server.config_manager import ConfigManager
 from tasks.base_task import BaseTask
+
+SCROLL_NUMBER_VALUES = {
+    1: '卷一',
+    2: '卷二',
+    3: '卷三',
+    4: '卷四',
+    5: '卷五',
+    6: '卷六',
+}
+
+
+SCROLL_TOKEN_MAP = {
+    '1': 1,
+    '一': 1,
+    '2': 2,
+    '二': 2,
+    '3': 3,
+    '三': 3,
+    '4': 4,
+    '四': 4,
+    '5': 5,
+    '五': 5,
+    '6': 6,
+    '六': 6,
+}
+
+
+def parse_trigger_bindings(raw: str) -> list[tuple[str, set[int] | None]]:
+    """解析联动配置，支持 `4` / `1,2,4` 或 `1:1, 2:3, 4:5` / `4:5/6` 指定分卷绑定。"""
+    order: list[str] = []
+    bindings: dict[str, set[int] | None] = {}
+    for part in re.split(r'[,，\s;；]+', str(raw or '').strip()):
+        token = part.strip()
+        if not token:
+            continue
+        if ':' in token or '：' in token:
+            name_part, scroll_part = re.split(r'[:：]', token, maxsplit=1)
+            name = name_part.strip()
+            if name.lower().endswith('.json'):
+                name = name[:-5].strip()
+            if not name:
+                continue
+            parsed_scrolls: set[int] = set()
+            for s_tok in re.split(r'[|/、]+', scroll_part.strip()):
+                s_clean = s_tok.strip()
+                if s_clean.startswith('卷'):
+                    s_clean = s_clean[1:].strip()
+                idx = SCROLL_TOKEN_MAP.get(s_clean)
+                if idx is not None:
+                    parsed_scrolls.add(idx)
+                elif s_tok.strip():
+                    logger.warning(f'绘卷分数：联动规则 [{token}] 中的分卷 "{s_tok}" 无效（仅支持 1~6），已忽略')
+            if not parsed_scrolls:
+                continue
+            scroll_filter: set[int] | None = parsed_scrolls
+        else:
+            name = token
+            if name.lower().endswith('.json'):
+                name = name[:-5].strip()
+            if not name:
+                continue
+            scroll_filter = None
+
+        if name not in bindings:
+            order.append(name)
+            bindings[name] = scroll_filter
+        elif bindings[name] is None or scroll_filter is None:
+            bindings[name] = None
+        else:
+            bindings[name] = bindings[name] | scroll_filter
+    return [(name, bindings[name]) for name in order]
+
+
+def parse_trigger_configs(raw: str) -> list[str]:
+    """解析逗号/空格分隔的联动配置名并去重保序（兼容 `配置名:卷号` 写法）。"""
+    return [name for name, _ in parse_trigger_bindings(raw)]
 
 
 def load_notified_state(raw: str, current_issue: int) -> dict[str, dict]:
@@ -171,6 +252,7 @@ class ScriptTask(BaseTask):
         all_full = bool(scrolls) and all(float(row.get('percent', 0.0)) >= 100.0 for row in scrolls)
         if cfg.stop_when_all_full and all_full:
             cfg.completed_issue_key = f'{activity.issue}:{server_id}:{server_name}'
+            self._disable_linked_memory_scrolls(cfg)
             logger.info(
                 f'绘卷分数：第 {activity.issue} 期 [{server_name}] 全部 {len(scrolls)} 卷已达 100%，'
                 '本期停止继续读取（后续仅轻量检查 CDN 期次变化）'
@@ -290,23 +372,161 @@ class ScriptTask(BaseTask):
             r100 = format_rank_score(row.get('rank_100_score'))
             lines.append(f'- 卷{idx}：{pct:.2f}% | 前20线：{r20} | 前100线：{r100}')
 
-        if not cfg.notify_enable:
+        bindings = parse_trigger_bindings(getattr(cfg, 'trigger_configs', ''))
+        sent = True
+        if cfg.notify_enable:
+            sent = bool(self.config.notifier.push(title=title, content='\n'.join(lines)))
+            if not sent:
+                logger.warning('绘卷分数：消息推送未启用或发送失败，保留待推送状态以便下次重试')
+        else:
             logger.info('绘卷分数：达标推送开关未开启，跳过发送消息')
-            return
 
-        sent = self.config.notifier.push(title=title, content='\n'.join(lines))
-        if not sent:
-            logger.warning('绘卷分数：消息推送未启用或发送失败，保留待推送状态以便下次重试')
-            return
+        if bindings:
+            pending_trigger_hits = [
+                h for h in hits
+                if not (isinstance(state.get(f'{issue}:trig:{server_id}:{h["scroll"]}'), dict))
+            ]
+            if pending_trigger_hits:
+                self._trigger_linked_configs(cfg, pending_trigger_hits)
+                if cfg.notify_enable and not sent:
+                    for h in pending_trigger_hits:
+                        state[f'{issue}:trig:{server_id}:{h["scroll"]}'] = {
+                            'target': h['target'],
+                            'percent': h['percent'],
+                            'at': queried_at,
+                        }
+                    cfg.notified_state = json.dumps(state, ensure_ascii=False)
 
-        for h in hits:
-            key = f'{issue}:{server_id}:{h["scroll"]}'
-            state[key] = {
-                'target': h['target'],
-                'percent': h['percent'],
-                'at': queried_at,
-            }
-        cfg.notified_state = json.dumps(state, ensure_ascii=False)
+        if not cfg.notify_enable or sent:
+            if cfg.notify_enable or bindings:
+                for h in hits:
+                    state.pop(f'{issue}:trig:{server_id}:{h["scroll"]}', None)
+                    key = f'{issue}:{server_id}:{h["scroll"]}'
+                    state[key] = {
+                        'target': h['target'],
+                        'percent': h['percent'],
+                        'at': queried_at,
+                    }
+                cfg.notified_state = json.dumps(state, ensure_ascii=False)
+
+    def _trigger_linked_configs(self, cfg, hits: list[dict] | int) -> None:
+        bindings = parse_trigger_bindings(getattr(cfg, 'trigger_configs', ''))
+        if not bindings:
+            return
+        if isinstance(hits, int):
+            hit_rows = [{'scroll': hits, 'percent': 100.0}]
+        else:
+            hit_rows = list(hits or [])
+        if not hit_rows:
+            return
+        sync_scroll = bool(getattr(cfg, 'trigger_sync_scroll_number', True))
+        force_preempt = bool(getattr(cfg, 'trigger_force_preempt', True))
+        now_dt = datetime.now().replace(microsecond=0)
+        now_str = now_dt.strftime('%Y-%m-%d %H:%M:%S')
+        self_name = getattr(self.config, 'config_name', '')
+
+        for raw_name, allowed_scrolls in bindings:
+            matching_hits = (
+                hit_rows
+                if allowed_scrolls is None
+                else [h for h in hit_rows if int(h['scroll']) in allowed_scrolls]
+            )
+            if not matching_hits:
+                continue
+            chosen = max(
+                matching_hits,
+                key=lambda h: (
+                    float(h.get('percent', 0.0)) < 100.0,
+                    float(h.get('percent', 0.0)),
+                    -int(h['scroll']),
+                ),
+            )
+            scroll_idx = int(chosen['scroll'])
+            scroll_label = SCROLL_NUMBER_VALUES.get(scroll_idx)
+            if not scroll_label:
+                continue
+            try:
+                target_name = ConfigManager.validate_config_name(raw_name, allow_template=False)
+            except Exception as exc:
+                logger.warning(f'绘卷分数：联动配置名 [{raw_name}] 无效 ({exc})，跳过')
+                continue
+
+            if target_name == self_name and hasattr(self.config, 'model') and hasattr(self.config.model, 'memory_scrolls'):
+                ms = self.config.model.memory_scrolls
+                ms.scheduler.enable = True
+                ms.scheduler.next_run = now_dt
+                if sync_scroll:
+                    ms.memory_scrolls_config.scroll_number = scroll_label
+                ms.memory_scrolls_config.triggered_source_config = self_name
+                if force_preempt and getattr(ms.memory_scrolls_config, 'force_preempt_enable', True):
+                    ms.memory_scrolls_config.preempt_pending = True
+                logger.info(f'绘卷分数：已触发当前配置 [{target_name}] 的绘卷任务（分卷={scroll_label}）')
+                continue
+
+            path = ConfigManager.config_path(target_name)
+            if not path.exists():
+                logger.warning(f'绘卷分数：联动目标配置 [{target_name}] 不存在，跳过')
+                continue
+            try:
+                with FileLock(f'{path}.lock', timeout=5):
+                    data = json.loads(path.read_text(encoding='utf-8'))
+                    ms = data.setdefault('memory_scrolls', {})
+                    sched = ms.setdefault('scheduler', {})
+                    sched['enable'] = True
+                    sched['next_run'] = now_str
+                    ms_cfg = ms.setdefault('memory_scrolls_config', {})
+                    if sync_scroll:
+                        ms_cfg['scroll_number'] = scroll_label
+                    ms_cfg['triggered_source_config'] = self_name
+                    if force_preempt and ms_cfg.get('force_preempt_enable', True):
+                        ms_cfg['preempt_pending'] = True
+                    payload_text = json.dumps(
+                        data, indent=2, ensure_ascii=False, sort_keys=False, default=str
+                    )
+                    with atomic_write(str(path), overwrite=True, encoding='utf-8', newline='') as f:
+                        f.write(payload_text)
+                logger.info(f'绘卷分数：已实时触发配置 [{target_name}] 的绘卷任务（分卷={scroll_label}，计划={now_str}）')
+            except Exception as exc:
+                logger.warning(f'绘卷分数：联动触发配置 [{target_name}] 失败 ({type(exc).__name__}: {exc})')
+
+    def _disable_linked_memory_scrolls(self, cfg) -> None:
+        """全部 6 卷均达到 100% 时，自动关闭已联动的绘卷捐献任务。"""
+        bindings = parse_trigger_bindings(getattr(cfg, 'trigger_configs', ''))
+        if not bindings:
+            return
+        self_name = getattr(self.config, 'config_name', '')
+        for raw_name, _ in bindings:
+            try:
+                target_name = ConfigManager.validate_config_name(raw_name, allow_template=False)
+            except Exception:
+                continue
+            if target_name == self_name and hasattr(self.config, 'model') and hasattr(self.config.model, 'memory_scrolls'):
+                ms = self.config.model.memory_scrolls
+                ms.scheduler.enable = False
+                ms.memory_scrolls_config.preempt_pending = False
+                ms.memory_scrolls_config.preempted_task = ''
+                logger.info(f'绘卷分数：全部分卷已满 100%，自动关闭当前配置 [{target_name}] 的绘卷任务')
+                continue
+            path = ConfigManager.config_path(target_name)
+            if not path.exists():
+                continue
+            try:
+                with FileLock(f'{path}.lock', timeout=5):
+                    data = json.loads(path.read_text(encoding='utf-8'))
+                    ms = data.setdefault('memory_scrolls', {})
+                    sched = ms.setdefault('scheduler', {})
+                    sched['enable'] = False
+                    ms_cfg = ms.setdefault('memory_scrolls_config', {})
+                    ms_cfg['preempt_pending'] = False
+                    ms_cfg['preempted_task'] = ''
+                    payload_text = json.dumps(
+                        data, indent=2, ensure_ascii=False, sort_keys=False, default=str
+                    )
+                    with atomic_write(str(path), overwrite=True, encoding='utf-8', newline='') as f:
+                        f.write(payload_text)
+                logger.info(f'绘卷分数：全部分卷已满 100%，自动关闭联动配置 [{target_name}] 的绘卷任务')
+            except Exception as exc:
+                logger.warning(f'绘卷分数：自动关闭联动配置 [{target_name}] 绘卷任务失败 ({exc})')
 
     def _handle_scroll_error(self, cfg, err: ScrollError, now: datetime) -> int:
         logger.warning(f'绘卷分数：{err.message} (code={err.code})')

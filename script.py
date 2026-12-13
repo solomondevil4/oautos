@@ -382,7 +382,7 @@ class Script:
             cooperation = self.__dict__.get("_cooperation")
             wake_task = cooperation.wake_next(self.config) if cooperation is not None else None
             task = self.config.get_next()
-            if wake_task and task.command != "Restart":
+            if wake_task and task.command not in ("Restart", "MemoryScrolls"):
                 task = next(t for t in self.config.pending_task if t.command == wake_task)
             now = datetime.now()
             antiban_wake = self.anti_ban_guard.wake_time(
@@ -524,7 +524,7 @@ class Script:
                 task_runner._battle_cooperation_prepared = True
                 task_runner._battle_cooperation_task = command
             task_runner.run()
-        except Exception as e:
+        except (Exception, TaskPreempted) as e:
             return self._handle_task_exception(e, command)
         return False
 
@@ -576,7 +576,7 @@ class Script:
                     del_cached_property(self, "config")
                     continue
                 decision = self.runtime.prepare_task_execution(task)
-            except Exception as e:
+            except (Exception, TaskPreempted) as e:
                 self._handle_task_exception(e, task)
                 # 本轮 prepare 失败,重新调度
                 del_cached_property(self, "config")
@@ -698,6 +698,25 @@ class Script:
         对致命异常 (ScriptError / RequestHumanTakeover / 未识别 Exception)
         在内部直接 exit(1)。
         """
+        if isinstance(e, TaskPreempted):
+            task_cfg = getattr(self.config.model, "memory_scrolls", None)
+            ms_cfg = (
+                getattr(task_cfg, "memory_scrolls_config", None)
+                if task_cfg is not None
+                else None
+            )
+            if ms_cfg is not None and command and command != "MemoryScrolls":
+                ms_cfg.preempt_pending = True
+                ms_cfg.preempted_task = command
+                if command == "Exploration":
+                    ms_cfg.resume_exploration_once = True
+                self.config.save()
+            logger.info(
+                f"Scheduler: Task `{command}` preempted by MemoryScrolls (0 restart quota used)"
+            )
+            self._capture_task_runtime_outcome(command)
+            return True
+
         if isinstance(e, TaskEnd):
             self._capture_task_runtime_outcome(command)
             return True

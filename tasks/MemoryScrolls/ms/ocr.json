@@ -1,0 +1,92 @@
+[
+  {
+    "itemName": "ms_enter",
+    "roiFront": "1140,130,85,110",
+    "roiBack": "1140,130,85,110",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "绘卷",
+    "description": "召唤页右上角绘卷入口OCR兜底"
+  },
+  {
+    "itemName": "ms_story_skip",
+    "roiFront": "810,535,120,65",
+    "roiBack": "810,535,120,65",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "跳过",
+    "description": "首次进入绘卷剧情跳过按钮"
+  },
+  {
+    "itemName": "ms_progress_pct",
+    "roiFront": "400,550,160,40",
+    "roiBack": "400,550,160,40",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷分卷全服贡献百分比文本"
+  },
+  {
+    "itemName": "ms_double_scrolls_enter",
+    "roiFront": "520,545,245,115",
+    "roiBack": "520,545,245,115",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "前往绘卷",
+    "description": "双绘卷前往绘卷按钮OCR兜底"
+  },
+  {
+    "itemName": "ms_contributed",
+    "roiFront": "480,200,320,85",
+    "roiBack": "480,200,320,85",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "贡献奖励",
+    "description": "捐献完成结算弹窗标题OCR兜底"
+  },
+  {
+    "itemName": "ms_lucky_popup",
+    "roiFront": "340,0,600,260",
+    "roiBack": "340,0,600,260",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "欧皇降临",
+    "description": "捐献期间欧皇降临等全屏分享弹窗OCR"
+  },
+  {
+    "itemName": "ms_frag_s",
+    "roiFront": "720,14,72,28",
+    "roiBack": "720,14,72,28",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷分卷页右上角小绘卷碎片数量"
+  },
+  {
+    "itemName": "ms_frag_m",
+    "roiFront": "915,14,72,28",
+    "roiBack": "915,14,72,28",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷分卷页右上角中绘卷碎片数量"
+  },
+  {
+    "itemName": "ms_frag_l",
+    "roiFront": "1105,14,72,28",
+    "roiBack": "1105,14,72,28",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷分卷页右上角大绘卷碎片数量"
+  },
+  {
+    "itemName": "ms_self_score",
+    "roiFront": "905,552,102,36",
+    "roiBack": "905,552,102,36",
+    "mode": "Single",
+    "method": "Default",
+    "keyword": "",
+    "description": "绘卷分卷页右下角当前个人累计积分"
+  }
+]
