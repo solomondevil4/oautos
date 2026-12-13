@@ -130,10 +130,47 @@ class ScriptTask(GameUi, PrayerGiftAssets):
             if exit_timer.reached():
                 return
 
+    def _handle_pool_selection(self):
+        """最高优先级处理进入召唤时可能弹出的“选择卡池”三步弹窗：去选定 -> 确定 -> 确认。"""
+        pool_timer = Timer(12).start()
+        handled_any = False
+        while 1:
+            self.screenshot()
+            if self._ocr_contains(self.O_POOL_POP_BTN, '去选定'):
+                logger.info('祈愿福礼：检测到“去选定”弹窗，优先点击')
+                self.click(self.O_POOL_POP_BTN, interval=1.2)
+                handled_any = True
+                sleep(0.8)
+                continue
+            if self._ocr_contains(self.O_POOL_POP_BTN, '确认'):
+                logger.info('祈愿福礼：检测到“确认”弹窗，优先点击')
+                self.click(self.O_POOL_POP_BTN, interval=1.2)
+                handled_any = True
+                sleep(0.8)
+                continue
+            if self._ocr_contains(self.O_POOL_TITLE, '选择卡池', '选择') and self._ocr_contains(self.O_POOL_CONFIRM_BTN, '确定'):
+                logger.info('祈愿福礼：处于选择卡池界面，点击底部“确定”')
+                self.click(self.O_POOL_CONFIRM_BTN, interval=1.2)
+                handled_any = True
+                sleep(0.8)
+                continue
+            if not handled_any:
+                return
+            if self._ocr_contains(self.O_SUMMON_ACTIVITY, '召唤活动') or self.appear(self.I_SUMMON_SHOP):
+                logger.info('祈愿福礼：选卡池弹窗已处理完毕')
+                return
+            if pool_timer.reached():
+                logger.warning('祈愿福礼：处理选择卡池超时，继续后续流程')
+                return
+            sleep(0.4)
+
     def _enter_prayer_gift(self) -> tuple[bool, datetime | None]:
         """从庭院进入召唤界面，处理首次分享后进入召唤商店 -> 祈愿福礼。"""
         self.goto_page(page_summon)
         sleep(1.0)
+
+        # 最优先处理可能弹出的“选择卡池”三步弹窗
+        self._handle_pool_selection()
 
         self.screenshot()
         if self._ocr_contains(self.O_PRAYER_GIFT_TITLE, '祈愿福礼'):

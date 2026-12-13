@@ -45,3 +45,9 @@ class PrayerGiftAssets:
     O_PRAYER_GIFT_COUNTDOWN = RuleOcr(roi=(68, 128, 130, 28), area=(68, 128, 130, 28), mode="Single", method="Default", keyword="", name="prayer_gift_countdown")
     # 购买成功弹窗标题
     O_BUY_SUCCESS = RuleOcr(roi=(500, 210, 280, 70), area=(500, 210, 280, 70), mode="Single", method="Default", keyword="购买成功", name="prayer_buy_success")
+    # 选择卡池左上角标题
+    O_POOL_TITLE = RuleOcr(roi=(100, 22, 165, 38), area=(100, 22, 165, 38), mode="Single", method="Default", keyword="选择卡池", name="prayer_pool_title")
+    # 选择卡池弹窗右侧按钮（图1“去选定” / 图3“确认”）
+    O_POOL_POP_BTN = RuleOcr(roi=(660, 395, 165, 70), area=(660, 395, 165, 70), mode="Single", method="Default", keyword="", name="prayer_pool_pop_btn")
+    # 选择卡池底部“确定”按钮（图2）
+    O_POOL_CONFIRM_BTN = RuleOcr(roi=(550, 580, 180, 70), area=(550, 580, 180, 70), mode="Single", method="Default", keyword="确定", name="prayer_pool_confirm_btn")
