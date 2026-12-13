@@ -4,7 +4,6 @@
 from contextlib import asynccontextmanager
 
 import argparse
-import threading
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -70,17 +69,6 @@ if chesslineup_static_dir.exists():
     app.mount("/tool/chesslineup/static", StaticFiles(directory=str(chesslineup_static_dir)), name="chesslineup_static")
 
 
-def _warmup_server_caches() -> None:
-    try:
-        from module.server.log_stats import log_stats_service
-        from module.server.storage_stats_service import warmup_all as warmup_storage_stats
-
-        warmup_storage_stats()
-        log_stats_service.warmup_recent(days=7)
-    except Exception as exc:
-        logger.warning(f'Warmup server caches skipped: {exc}')
-
-
 async def on_startup():
     """
     app.state 的生命周期在定义app的时候就有了
@@ -88,7 +76,6 @@ async def on_startup():
     """
     ensure_api_logger()
     logger.info('OAS web service startup done')
-    threading.Thread(target=_warmup_server_caches, daemon=True, name='oas-cache-warmup').start()
     if app.state.script_instances:
         await mm.restart_processes(app.state.script_instances)
 

@@ -154,13 +154,13 @@ def _raise_storage_error(exc: StorageStatsError) -> None:
 
 
 @storage_stats_app.get("", response_model=StorageInstanceList)
-def get_storage_stats_instances():
+async def get_storage_stats_instances():
     """列出所有实例及其有数据的日期。"""
     return list_instances()
 
 
 @storage_stats_app.post("/cleanup", response_model=StorageCleanupReport)
-def post_storage_stats_cleanup(payload: StorageCleanupRequest):
+async def post_storage_stats_cleanup(payload: StorageCleanupRequest):
     """预览或执行纳物库数据清理（不含截图）。
 
     默认 `dry_run=true` 只返回计划；确认后再带 `dry_run=false` 才真正删除文件。
@@ -176,7 +176,7 @@ def post_storage_stats_cleanup(payload: StorageCleanupRequest):
 
 
 @storage_stats_app.get("/{instance}", response_model=StorageInstanceSeries)
-def get_storage_stats_series(
+async def get_storage_stats_series(
     instance: str = Path(description="实例目录名, 如 原皮 / oas2"),
 ):
     """读取某实例的全部快照（同一天可能有多次），按时间戳新到旧。"""
@@ -187,7 +187,7 @@ def get_storage_stats_series(
 
 
 @storage_stats_app.get("/{instance}/{date}", response_model=StorageDayRecord)
-def get_storage_stats_latest(
+async def get_storage_stats_latest(
     instance: str = Path(description="实例目录名, 如 原皮 / oas2"),
     date: str = Path(description="日期, YYYY-MM-DD"),
 ):
@@ -199,7 +199,7 @@ def get_storage_stats_latest(
 
 
 @storage_stats_app.get("/{instance}/{date}/image")
-def get_storage_stats_image(
+async def get_storage_stats_image(
     instance: str = Path(description="实例目录名, 如 原皮 / oas2"),
     date: str = Path(description="日期, YYYY-MM-DD"),
 ):

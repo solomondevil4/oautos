@@ -23,7 +23,6 @@ class TextSystem(ppocronnx.predict_system.TextSystem):
         rec_image_height: int = 32,
         intra_op_num_threads: int = 0,
         inter_op_num_threads: int = 0,
-        allow_spinning: bool = False,
     ):
         self._init_with_thread_limits(
             use_angle_cls=use_angle_cls,
@@ -34,7 +33,6 @@ class TextSystem(ppocronnx.predict_system.TextSystem):
             ort_providers=ort_providers,
             intra_op_num_threads=intra_op_num_threads,
             inter_op_num_threads=inter_op_num_threads,
-            allow_spinning=allow_spinning,
         )
         if rec_image_height != 32:
             self._patch_rec_height(rec_image_height)
@@ -44,10 +42,9 @@ class TextSystem(ppocronnx.predict_system.TextSystem):
         *,
         intra_op_num_threads: int,
         inter_op_num_threads: int,
-        allow_spinning: bool,
         **kwargs,
     ) -> None:
-        if intra_op_num_threads <= 0 and inter_op_num_threads <= 0 and allow_spinning:
+        if intra_op_num_threads <= 0 and inter_op_num_threads <= 0:
             super().__init__(**kwargs)
             return
 
@@ -60,9 +57,6 @@ class TextSystem(ppocronnx.predict_system.TextSystem):
                     so.intra_op_num_threads = int(intra_op_num_threads)
                 if inter_op_num_threads > 0:
                     so.inter_op_num_threads = int(inter_op_num_threads)
-                if not allow_spinning:
-                    so.add_session_config_entry("session.intra_op.allow_spinning", "0")
-                    so.add_session_config_entry("session.inter_op.allow_spinning", "0")
                 return so
 
             ort.SessionOptions = limited_session_options

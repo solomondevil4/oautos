@@ -39,7 +39,7 @@ class ConfigModel:
     OcrClientAddress: str = "127.0.0.1:22268"
     OcrServerWorkerCount: int = 0
     OcrRecModelVersion: str = "v4"
-    OcrIntraOpNumThreads: int = 2
+    OcrIntraOpNumThreads: int = 4
 
     # Image
     StartImageServer: bool = True

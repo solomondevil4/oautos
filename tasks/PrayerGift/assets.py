@@ -13,6 +13,8 @@ class PrayerGiftAssets:
     C_DAY_1 = RuleClick(roi_front=(328, 526, 28, 28), roi_back=(328, 526, 28, 28), name="prayer_day_1")
     C_DAY_2 = RuleClick(roi_front=(408, 526, 28, 28), roi_back=(408, 526, 28, 28), name="prayer_day_2")
     C_DAY_3 = RuleClick(roi_front=(486, 526, 28, 28), roi_back=(486, 526, 28, 28), name="prayer_day_3")
+    # 普通召唤屋进入“召唤活动”页的横幅区域
+    C_SUMMON_ACTIVITY_ENTRY = RuleClick(roi_front=(139, 58, 251, 45), roi_back=(139, 58, 251, 45), name="prayer_summon_activity_entry")
 
     # Image Rule Assets
     # 召唤界面右下角召唤商店入口

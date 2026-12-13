@@ -84,8 +84,8 @@ Deploy:
     # [Default] v4
     OcrRecModelVersion: v4
     # ONNX Runtime intra-op threads per OCR worker, 0 means ORT default
-    # [Default] 2
-    OcrIntraOpNumThreads: 2
+    # [Default] 4
+    OcrIntraOpNumThreads: 4
 
   Image:
     # Run image recognition as a service. This service is mandatory and all image rules use it.

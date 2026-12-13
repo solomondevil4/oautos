@@ -12,10 +12,8 @@
 """
 from __future__ import annotations
 
-from collections import OrderedDict
 import json
 import re
-import threading
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -23,9 +21,6 @@ from urllib.parse import quote
 from module.server.log_service import LOG_ROOT
 
 STORAGE_STATS_ROOT = (LOG_ROOT / "storage_stats").resolve()
-_SERIES_CACHE_MAX_INSTANCES = 64
-_SERIES_MEMORY_CACHE: OrderedDict[str, tuple[list[list[Any]], dict[str, Any]]] = OrderedDict()
-_SERIES_CACHE_LOCK = threading.RLock()
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _STAMP_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})_(?P<time>\d{2}-\d{2}-\d{2})$")
@@ -166,58 +161,8 @@ def list_instances() -> dict[str, Any]:
     return {"instances": instances}
 
 
-def _snapshots_signature(snapshots: list[tuple[str, str, Path]]) -> list[list[Any]]:
-    """计算实例快照列表的轻量文件签名（相对路径、大小、mtime_ns、是否有截图）。"""
-
-    sig: list[list[Any]] = []
-    for _, stamp, path in snapshots:
-        try:
-            st = path.stat()
-            size = int(st.st_size)
-            mtime_ns = int(st.st_mtime_ns)
-        except OSError:
-            size = 0
-            mtime_ns = 0
-        has_image = path.with_suffix(".png").is_file()
-        sig.append([stamp, size, mtime_ns, has_image])
-    return sig
-
-
-def _load_series_cache(instance: str, sig: list[list[Any]]) -> dict[str, Any] | None:
-    with _SERIES_CACHE_LOCK:
-        mem = _SERIES_MEMORY_CACHE.get(instance)
-        if mem is not None and mem[0] == sig:
-            _SERIES_MEMORY_CACHE.move_to_end(instance)
-            return mem[1]
-    return None
-
-
-def _save_series_cache(instance: str, sig: list[list[Any]], payload: dict[str, Any]) -> None:
-    with _SERIES_CACHE_LOCK:
-        _SERIES_MEMORY_CACHE[instance] = (sig, payload)
-        _SERIES_MEMORY_CACHE.move_to_end(instance)
-        while len(_SERIES_MEMORY_CACHE) > _SERIES_CACHE_MAX_INSTANCES:
-            _SERIES_MEMORY_CACHE.popitem(last=False)
-
-
-def warmup_all() -> int:
-    """后台预热全部实例的监控快照序列到内存缓存。"""
-    if not STORAGE_STATS_ROOT.is_dir():
-        return 0
-    warmed = 0
-    for instance_dir in sorted(STORAGE_STATS_ROOT.iterdir(), key=lambda p: p.name):
-        if not instance_dir.is_dir():
-            continue
-        try:
-            daily_series(instance_dir.name)
-            warmed += 1
-        except Exception:
-            continue
-    return warmed
-
-
 def daily_series(instance: str) -> dict[str, Any]:
-    """取某实例**全部快照**，按时间戳新到旧返回（命中签名缓存时秒返回）。
+    """取某实例**全部快照**，按时间戳新到旧返回。
 
     同一天可能有多条（脚本一天内多次运行），每条都带完整时间戳，前端据此在同一天
     内切换。`iter_snapshots` 已按时间戳升序，这里翻转为新到旧。
@@ -230,18 +175,12 @@ def daily_series(instance: str) -> dict[str, Any]:
     if not instance_dir.is_dir():
         raise StorageStatsError(404, "instance_not_found", f"实例不存在: {instance}")
     snapshots = iter_snapshots(instance_dir)
-    sig = _snapshots_signature(snapshots)
-    cached = _load_series_cache(instance, sig)
-    if cached is not None:
-        return cached
     days = [
         _build_day_record(instance, day, stamp, path)
         for day, stamp, path in snapshots
     ]
     days.reverse()
-    payload = {"instance": instance, "days": days}
-    _save_series_cache(instance, sig, payload)
-    return payload
+    return {"instance": instance, "days": days}
 
 
 def daily_latest(instance: str, day: str) -> dict[str, Any]:

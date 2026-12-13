@@ -139,6 +139,18 @@ class ScriptTask(GameUi, PrayerGiftAssets):
         if self._ocr_contains(self.O_PRAYER_GIFT_TITLE, '祈愿福礼'):
             return True, self._read_prayer_countdown()
 
+        # 若未在“召唤活动”页，尝试点击普通召唤屋左侧活动标题进入召唤活动页（5秒兜底）
+        if not self._ocr_contains(self.O_SUMMON_ACTIVITY, '召唤活动'):
+            entry_timer = Timer(5).start()
+            while 1:
+                self.screenshot()
+                if self._ocr_contains(self.O_SUMMON_ACTIVITY, '召唤活动'):
+                    break
+                if entry_timer.reached():
+                    break
+                self.click(self.C_SUMMON_ACTIVITY_ENTRY, interval=1.8)
+                sleep(0.8)
+
         # 如果出现“召唤活动”，检查是否需要“首次获得分享”
         if self._ocr_contains(self.O_SUMMON_ACTIVITY, '召唤活动'):
             logger.info('祈愿福礼：检测到召唤活动页，检查首次获得分享')

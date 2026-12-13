@@ -539,11 +539,6 @@ class ScriptTask(
                 continue
 
             # 点击挑战
-            wild_fire = getattr(self, 'I_OROCHI_WILD_FIRE', None)
-            if wild_fire is None:
-                logger.warning('Missing rule I_OROCHI_WILD_FIRE, abort wild team battle')
-                success = False
-                break
             logger.info('Wait for starting')
             while 1:
                 self.screenshot()
@@ -554,16 +549,16 @@ class ScriptTask(
                     if not self.is_in_room() and self.is_room_dead():
                         break
                     if not self.appear_then_click(
-                        wild_fire, interval=1, threshold=0.8
+                        self.I_OROCHI_WILD_FIRE, interval=1, threshold=0.8
                     ):
                         continue
 
                 self.screenshot()
-                if not self.appear(wild_fire, threshold=0.8):
+                if not self.appear(self.I_OROCHI_WILD_FIRE, threshold=0.8):
                     self.run_general_battle(
                         config=self.config.orochi.general_battle_config,
                         battle_key=self._orochi_battle_key(),
-                        exit_matcher=any_of(wild_fire, self.I_CHECK_TEAM),
+                        exit_matcher=any_of(self.I_OROCHI_WILD_FIRE, self.I_CHECK_TEAM),
                     )
                     break
 

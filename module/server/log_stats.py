@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 import asyncio
-from collections import OrderedDict
 import copy
 import json
 import re
-import threading
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -23,7 +21,7 @@ from module.server.log_boundary import (
 PROJECT_ROOT = Path.cwd().resolve()
 LOG_ROOT = (PROJECT_ROOT / "log").resolve()
 POLL_INTERVAL_SECONDS = 1.0
-HISTORICAL_CACHE_MAX_ENTRIES = 256
+HISTORICAL_CACHE_TTL = timedelta(hours=1)
 # 跨天续接：日志按自然日轮转，任务不会在 0 点结束
 CARRY_OVER_ENABLED = True
 _LOG_FILE_RE = re.compile(r"^(?P<day>\d{4}-\d{2}-\d{2})_(?P<script>.+)\.txt$")
@@ -215,30 +213,7 @@ class LogStatsParser:
 
     @staticmethod
     def _extract_timestamp(line: str) -> datetime | None:
-        s = line.lstrip()
-        if (
-            len(s) >= 24
-            and s[4] == "-"
-            and s[7] == "-"
-            and s[10] == " "
-            and s[13] == ":"
-            and s[16] == ":"
-            and s[19] == "."
-            and "|" in s[23:32]
-        ):
-            try:
-                return datetime(
-                    int(s[0:4]),
-                    int(s[5:7]),
-                    int(s[8:10]),
-                    int(s[11:13]),
-                    int(s[14:16]),
-                    int(s[17:19]),
-                    int(s[20:23]) * 1000,
-                )
-            except ValueError:
-                pass
-        matched = _TIMESTAMP_RE.match(s)
+        matched = _TIMESTAMP_RE.match(line.strip())
         if not matched:
             return None
         return datetime.strptime(matched.group("ts"), "%Y-%m-%d %H:%M:%S.%f")
@@ -538,8 +513,7 @@ class TodayLogCache:
 class LogStatsService:
     def __init__(self) -> None:
         self._today_cache: dict[str, TodayLogCache] = {}
-        self._historical_cache: OrderedDict[tuple[str, str], HistoricalStatsCacheEntry] = OrderedDict()
-        self._cache_lock = threading.RLock()
+        self._historical_cache: dict[tuple[str, str], HistoricalStatsCacheEntry] = {}
 
     @staticmethod
     def _normalize_script_name(script_name: str) -> str:
@@ -548,10 +522,9 @@ class LogStatsService:
 
     def build_stats(self, script_name: str, target_day: date) -> dict[str, Any]:
         normalized = self._normalize_script_name(script_name)
-        with self._cache_lock:
-            if target_day == date.today():
-                return self._build_today_stats(normalized)
-            return self._build_historical_stats(normalized, target_day)
+        if target_day == date.today():
+            return self._build_today_stats(normalized)
+        return self._build_historical_stats(normalized, target_day)
 
     def list_available_dates(self, script_name: str) -> dict[str, Any]:
         normalized = self._normalize_script_name(script_name)
@@ -582,7 +555,7 @@ class LogStatsService:
 
     async def stream_events(self, script_name: str, target_day: date):
         normalized = self._normalize_script_name(script_name)
-        snapshot = await asyncio.to_thread(self.build_stats, normalized, target_day)
+        snapshot = self.build_stats(normalized, target_day)
         yield self._encode_sse("snapshot", snapshot)
 
         last_signature = self._today_log_signature(normalized)
@@ -593,7 +566,7 @@ class LogStatsService:
             if current_signature == last_signature:
                 continue
             last_signature = current_signature
-            current_snapshot = await asyncio.to_thread(self.build_stats, normalized, target_day)
+            current_snapshot = self.build_stats(normalized, target_day)
             payload = self._build_update_payload(normalized, last_snapshot, current_snapshot)
             if payload is None:
                 continue
@@ -601,56 +574,24 @@ class LogStatsService:
             yield self._encode_sse("update", payload)
 
     def _build_historical_stats(self, script_name: str, target_day: date) -> dict[str, Any]:
-        """历史日期统计，纯内存 LRU 缓存（按文件签名自动失效，不落盘）。"""
+        """历史日期统计，按文件签名缓存（历史日志不再变化）。"""
+        self._cleanup_historical_cache()
         cache_key = (script_name, target_day.isoformat())
         path = self._log_path(script_name, target_day)
-        prev_path = self._log_path(script_name, target_day - timedelta(days=1))
-        signature = (self._file_signature(path), self._file_signature(prev_path))
+        signature = self._file_signature(path)
 
         cached = self._historical_cache.get(cache_key)
         if cached is not None and cached.signature == signature:
-            self._historical_cache.move_to_end(cache_key)
+            cached.expires_at = datetime.now() + HISTORICAL_CACHE_TTL
             return copy.deepcopy(cached.payload)
 
         payload = self._parse_log_file(path)
         self._historical_cache[cache_key] = HistoricalStatsCacheEntry(
-            expires_at=datetime.max,
+            expires_at=datetime.now() + HISTORICAL_CACHE_TTL,
             payload=copy.deepcopy(payload),
             signature=signature,
         )
-        self._historical_cache.move_to_end(cache_key)
-        while len(self._historical_cache) > HISTORICAL_CACHE_MAX_ENTRIES:
-            self._historical_cache.popitem(last=False)
         return payload
-
-    def warmup_recent(self, days: int = 7) -> int:
-        """后台预热最近若干天内存在日志的历史统计到内存缓存。"""
-        if not LOG_ROOT.exists():
-            return 0
-        today = date.today()
-        cutoff = today - timedelta(days=max(1, days))
-        targets: list[tuple[date, str]] = []
-        for path in LOG_ROOT.iterdir():
-            if not path.is_file():
-                continue
-            matched = _LOG_FILE_RE.match(path.name)
-            if not matched:
-                continue
-            try:
-                day = date.fromisoformat(matched.group("day"))
-            except ValueError:
-                continue
-            if cutoff <= day < today:
-                targets.append((day, matched.group("script")))
-        targets.sort(key=lambda item: item[0], reverse=True)
-        warmed = 0
-        for day, script_name in targets:
-            try:
-                self.build_stats(script_name, day)
-                warmed += 1
-            except Exception:
-                continue
-        return warmed
 
     @staticmethod
     def _file_signature(path: Path) -> tuple[int, int]:
@@ -664,6 +605,15 @@ class LogStatsService:
     def _build_today_stats(self, script_name: str) -> dict[str, Any]:
         cache = self._refresh_today_cache(script_name)
         return copy.deepcopy(cache.snapshot)
+
+    def _cleanup_historical_cache(self) -> None:
+        now = datetime.now()
+        expired_keys = [
+            key for key, entry in self._historical_cache.items()
+            if entry.expires_at <= now
+        ]
+        for key in expired_keys:
+            del self._historical_cache[key]
 
     def _build_update_payload(
         self,

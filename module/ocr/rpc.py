@@ -63,7 +63,7 @@ _V4_REC_MODEL_PATH = (
 class OcrServerSettings:
     worker_count: int = 0
     rec_model_version: str = "v4"
-    intra_op_num_threads: int = 2
+    intra_op_num_threads: int = 4
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> "OcrServerSettings":
@@ -72,7 +72,7 @@ class OcrServerSettings:
         return cls(
             worker_count=int(data.get("worker_count", 0)),
             rec_model_version=str(data.get("rec_model_version", "v4") or "v4"),
-            intra_op_num_threads=int(data.get("intra_op_num_threads", 2)),
+            intra_op_num_threads=int(data.get("intra_op_num_threads", 4)),
         )
 
 
@@ -292,7 +292,7 @@ def _build_server_settings() -> dict[str, Any]:
     return {
         "worker_count": int(deploy_config.OcrServerWorkerCount),
         "rec_model_version": str(getattr(deploy_config, "OcrRecModelVersion", "v4")),
-        "intra_op_num_threads": int(getattr(deploy_config, "OcrIntraOpNumThreads", 2)),
+        "intra_op_num_threads": int(getattr(deploy_config, "OcrIntraOpNumThreads", 4)),
     }
 
 
